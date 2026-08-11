@@ -50,6 +50,16 @@ describe('direct dependency policy', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('alpha: package-lock root devDependencies does not match package.json');
   });
+  it('rejects an otherwise exact future Task 5 direct package', () => {
+    const dir = fixture({
+      'package.json': { dependencies: { alpha: '1.0.0', future: '2.0.0' } },
+      'package-lock.json': { packages: { '': { dependencies: { alpha: '1.0.0', future: '2.0.0' } }, 'node_modules/alpha': { version: '1.0.0', license: 'MIT', resolved: 'https://registry.npmjs.org/alpha/-/alpha-1.0.0.tgz', integrity: 'sha512-alpha' }, 'node_modules/future': { version: '2.0.0', license: 'MIT', resolved: 'https://registry.npmjs.org/future/-/future-2.0.0.tgz', integrity: 'sha512-future' } } },
+      'policy.json': { registry: 'https://registry.npmjs.org', packages: { alpha: { version: '1.0.0', license: 'MIT', tarball: 'https://registry.npmjs.org/alpha/-/alpha-1.0.0.tgz', integrity: 'sha512-alpha', role: 'runtime', firstInstallTask: 1 }, future: { version: '2.0.0', license: 'MIT', tarball: 'https://registry.npmjs.org/future/-/future-2.0.0.tgz', integrity: 'sha512-future', role: 'runtime', firstInstallTask: 5 } } },
+    });
+    const result = run('verify-dependency-snapshot.mjs', ['--registry', 'https://registry.npmjs.org', '--installed-direct', '--manifest', join(dir, 'package.json'), '--lockfile', join(dir, 'package-lock.json'), '--policy', join(dir, 'policy.json')]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('future: direct dependency is not authorized for Task 1');
+  });
 });
 
 describe('SEO policy', () => {
@@ -75,6 +85,14 @@ describe('SEO policy', () => {
     ['a duplicate canonical', html('https://localdata.example/privacy/', 'noindex,nofollow', '<link rel="canonical" href="https://localdata.example/">')],
   ])('rejects %s', (_case, privacyHtml) => {
     expect(runSeo(privacyHtml).status).not.toBe(0);
+  });
+  it('rejects data attributes that spoof canonical and robots metadata', () => {
+    const spoofed = '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta data-name="robots" data-content="noindex,nofollow"><link data-rel="canonical" data-href="https://localdata.example/privacy/"></head><body><h1>LocalData</h1></body></html>';
+    expect(runSeo(spoofed).status).not.toBe(0);
+  });
+  it('rejects commented canonical and robots tags', () => {
+    const spoofed = '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><!-- <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://localdata.example/privacy/"> --></head><body><h1>LocalData</h1></body></html>';
+    expect(runSeo(spoofed).status).not.toBe(0);
   });
 });
 
@@ -243,6 +261,9 @@ describe('license policy', () => {
   it('rejects an embedded runtime marker in RSC license output', () => {
     expect(runLicense({}, { 'licenses/index.html': '', 'route.rsc': 'WebAssembly.instantiate(bytes)' }).status).not.toBe(0);
   });
+  it.each(['loader.mjs', 'loader'])('rejects embedded runtime marker in every license output extension: %s', (name) => {
+    expect(runLicense({}, { 'licenses/index.html': '', [name]: 'WebAssembly.instantiate(bytes)' }).status).not.toBe(0);
+  });
 });
 
 describe('static asset policy', () => {
@@ -283,5 +304,13 @@ describe('static asset policy', () => {
   it('rejects an embedded runtime marker in an RSC asset', () => {
     const dir = mkdtempSync(join(tmpdir(), 'localdata-rsc-runtime-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, 'route.rsc'), 'WebAssembly.instantiate(bytes)');
     expect(run('check-static-assets.mjs', ['--out', out]).status).not.toBe(0);
+  });
+  it.each(['loader.mjs', 'loader'])('rejects embedded runtime marker in every static asset extension: %s', (name) => {
+    const dir = mkdtempSync(join(tmpdir(), 'localdata-extensionless-runtime-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, name), 'WebAssembly.instantiate(bytes)');
+    expect(run('check-static-assets.mjs', ['--out', out]).status).not.toBe(0);
+  });
+  it('allows a generic JavaScript .node property in a static asset', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'localdata-node-prose-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, 'bundle.js'), 'const value = tree.node?.value;');
+    expect(run('check-static-assets.mjs', ['--out', out]).status).toBe(0);
   });
 });

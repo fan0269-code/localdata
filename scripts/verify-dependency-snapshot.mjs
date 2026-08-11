@@ -46,10 +46,14 @@ if (checkAll) {
   const [manifest, lock] = await Promise.all([manifestPath, lockPath].map(async (path) => JSON.parse(await readFile(path))));
   const direct = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) };
   const root = lock.packages?.[''] ?? {};
+  const taskOneDirect = new Set(Object.entries(policy.packages).filter(([, expected]) => expected.firstInstallTask === 1).map(([name]) => name));
+  const lockRootDirect = new Set([...Object.keys(root.dependencies ?? {}), ...Object.keys(root.devDependencies ?? {})]);
+  const observedDirect = new Set([...Object.keys(direct), ...lockRootDirect]);
   for (const group of ['dependencies', 'devDependencies']) {
     const names = new Set([...Object.keys(manifest[group] ?? {}), ...Object.keys(root[group] ?? {})]);
     for (const name of names) if (manifest[group]?.[name] !== root[group]?.[name]) failures.push(`${name}: package-lock root ${group} does not match package.json`);
   }
+  for (const name of observedDirect) if (!taskOneDirect.has(name)) failures.push(`${name}: direct dependency is not authorized for Task 1`);
   for (const [name, version] of Object.entries(direct)) {
     const expected = policy.packages[name];
     if (!expected) {
@@ -69,7 +73,7 @@ if (checkAll) {
     ]) if (actual !== approved) failures.push(`${name}: lock ${field} ${actual ?? '(missing)'} does not match ${approved ?? '(missing)'}`);
   }
   for (const [name, expected] of Object.entries(policy.packages)) {
-    if (expected.firstInstallTask === 1 && direct[name] !== expected.version) {
+    if (expected.firstInstallTask === 1 && (!observedDirect.has(name) || direct[name] !== expected.version)) {
       failures.push(`${name}: Task 1 direct dependency is missing or mismatched`);
     }
   }

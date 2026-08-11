@@ -9,11 +9,11 @@ const routes = [
   ['/licenses/', 'licenses/index.html', 'https://localdata.example/licenses/'],
 ];
 const failures = [];
-const attribute = (tag, name) => tag.match(new RegExp(`\\b${name}=["']([^"']*)["']`, 'i'))?.[1];
+const attribute = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}\\s*=["']([^"']*)["']`, 'i'))?.[1];
 
 for (const [route, file, expectedCanonical] of routes) {
   let html;
-  try { html = await readFile(join(out, file), 'utf8'); } catch { failures.push(`${route}: missing exported HTML`); continue; }
+  try { html = (await readFile(join(out, file), 'utf8')).replace(/<!--[\s\S]*?-->/g, ''); } catch { failures.push(`${route}: missing exported HTML`); continue; }
   const h1s = html.match(/<h1(?:\s[^>]*)?>/gi) ?? [];
   if (h1s.length !== 1) failures.push(`${route}: expected one H1, found ${h1s.length}`);
   if (!/<title>[^<]+<\/title>/i.test(html)) failures.push(`${route}: missing title`);

@@ -26,7 +26,7 @@ for (const path of files) {
   if (/\.(?:node|dylib|so|dll|wasm)$/i.test(name)) failures.push(`${name}: forbidden static binary`);
   const format = binaryFormat(contents);
   if (format) failures.push(`${name}: forbidden ${format} magic bytes`);
-  if (/\.(?:js|css|html|txt|rsc)$/i.test(name) && embeddedRuntime.test(contents.toString('utf8'))) failures.push(`${name}: forbidden embedded WebAssembly runtime/module marker`);
+  if (embeddedRuntime.test(contents.toString('utf8'))) failures.push(`${name}: forbidden embedded WebAssembly runtime/module marker`);
   if (/\.wasm$|worker|extension|index\.html$/i.test(name)) console.log(`asset: ${name} (${bytes} bytes)`);
 }
 if (manifestPath) { const manifest = JSON.parse(await readFile(manifestPath, 'utf8')); for (const asset of manifest.assets ?? []) { if (asset.hosting !== 'external') failures.push(`${asset.path}: external manifest entry is not external`); else console.log(`external: ${asset.path} (${asset.bytes} bytes)`); } }

@@ -81,7 +81,7 @@ for (const path of outputFiles) {
   const format = binaryFormat(contents);
   if (format) failures.push(`OUT DISTRIBUTION: forbidden ${format} magic bytes ${name}`);
   const text = contents.toString('utf8');
-  if (/\.(?:js|css|html|txt|rsc)$/i.test(name) && embeddedRuntime.test(text)) failures.push(`OUT DISTRIBUTION: embedded WebAssembly runtime/module marker ${name}`);
+  if (embeddedRuntime.test(text)) failures.push(`OUT DISTRIBUTION: embedded WebAssembly runtime/module marker ${name}`);
   if (name === 'licenses/index.html') licenseHtml = decodeNoticeText(text);
   const scanned = `${name}\n${stripExactLicenseNotices(name, text)}`;
   if (/sharp|libvips|LGPL-3\.0/i.test(scanned)) failures.push(`OUT DISTRIBUTION: sharp/libvips marker ${name}`);
