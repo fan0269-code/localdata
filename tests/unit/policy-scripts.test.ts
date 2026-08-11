@@ -12,6 +12,13 @@ const fixture = (files: Record<string, unknown>) => {
   return dir;
 };
 const run = (name: string, args: string[]) => spawnSync(node, [script(name), ...args], { encoding: 'utf8' });
+const renamedBinaries = [
+  ['renamed-wasm.bin', Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00])],
+  ['renamed-elf.bin', Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01])],
+  ['renamed-mach-o.bin', Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 0x0c, 0x00])],
+  ['renamed-fat-mach-o.bin', Buffer.from([0xca, 0xfe, 0xba, 0xbe, 0x00, 0x00])],
+  ['renamed-pe.bin', Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00])],
+] as const;
 
 describe('direct dependency policy', () => {
   it('accepts exact approved versions', () => {
@@ -23,6 +30,52 @@ describe('direct dependency policy', () => {
     const dir = fixture({ 'package.json': { dependencies: { alpha: version } }, 'package-lock.json': { packages: { 'node_modules/alpha': { version: '2.0.0' } } }, 'policy.json': { packages: { alpha: { version: '1.0.0' } } } });
     expect(run('check-direct-dependencies.mjs', ['--manifest', join(dir, 'package.json'), '--lockfile', join(dir, 'package-lock.json'), '--policy', join(dir, 'policy.json')]).status).not.toBe(0);
   });
+  it('rejects installed-direct lock license drift from the approved snapshot', () => {
+    const dir = fixture({
+      'package.json': { dependencies: { alpha: '1.0.0' } },
+      'package-lock.json': { packages: { '': { dependencies: { alpha: '1.0.0' } }, 'node_modules/alpha': { version: '1.0.0', license: 'Apache-2.0', resolved: 'https://registry.npmjs.org/alpha/-/alpha-1.0.0.tgz', integrity: 'sha512-approved' } } },
+      'policy.json': { registry: 'https://registry.npmjs.org', packages: { alpha: { version: '1.0.0', license: 'MIT', tarball: 'https://registry.npmjs.org/alpha/-/alpha-1.0.0.tgz', integrity: 'sha512-approved', role: 'runtime', firstInstallTask: 1 } } },
+    });
+    const result = run('verify-dependency-snapshot.mjs', ['--registry', 'https://registry.npmjs.org', '--installed-direct', '--manifest', join(dir, 'package.json'), '--lockfile', join(dir, 'package-lock.json'), '--policy', join(dir, 'policy.json')]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('alpha: lock license Apache-2.0 does not match MIT');
+  });
+  it('rejects installed-direct root-map drift from the manifest', () => {
+    const dir = fixture({
+      'package.json': { devDependencies: { alpha: '1.0.0' } },
+      'package-lock.json': { packages: { '': { dependencies: { alpha: '1.0.0' } }, 'node_modules/alpha': { version: '1.0.0', license: 'MIT', resolved: 'https://registry.npmjs.org/alpha/-/alpha-1.0.0.tgz', integrity: 'sha512-approved', dev: true } } },
+      'policy.json': { registry: 'https://registry.npmjs.org', packages: { alpha: { version: '1.0.0', license: 'MIT', tarball: 'https://registry.npmjs.org/alpha/-/alpha-1.0.0.tgz', integrity: 'sha512-approved', role: 'development', firstInstallTask: 1 } } },
+    });
+    const result = run('verify-dependency-snapshot.mjs', ['--registry', 'https://registry.npmjs.org', '--installed-direct', '--manifest', join(dir, 'package.json'), '--lockfile', join(dir, 'package-lock.json'), '--policy', join(dir, 'policy.json')]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('alpha: package-lock root devDependencies does not match package.json');
+  });
+});
+
+describe('SEO policy', () => {
+  const html = (canonical: string, robots = 'noindex,nofollow', extraCanonical = '') => `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta name="robots" content="${robots}"><link rel="canonical" href="${canonical}">${extraCanonical}</head><body><h1>LocalData</h1></body></html>`;
+  const runSeo = (privacyHtml: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'localdata-seo-'));
+    const out = join(dir, 'out');
+    for (const [name, contents] of Object.entries({
+      'index.html': html('https://localdata.example/'),
+      'privacy/index.html': privacyHtml,
+      'licenses/index.html': html('https://localdata.example/licenses/'),
+    })) {
+      mkdirSync(join(out, name, '..'), { recursive: true });
+      writeFileSync(join(out, name), contents);
+    }
+    return run('check-seo.mjs', ['--out', out]);
+  };
+  it.each([
+    ['the Home canonical on Privacy', html('https://localdata.example/')],
+    ['a canonical without the trailing slash', html('https://localdata.example/privacy')],
+    ['index,follow robots', html('https://localdata.example/privacy/', 'index,follow')],
+    ['noindex without nofollow', html('https://localdata.example/privacy/', 'noindex,follow')],
+    ['a duplicate canonical', html('https://localdata.example/privacy/', 'noindex,nofollow', '<link rel="canonical" href="https://localdata.example/">')],
+  ])('rejects %s', (_case, privacyHtml) => {
+    expect(runSeo(privacyHtml).status).not.toBe(0);
+  });
 });
 
 describe('license policy', () => {
@@ -30,7 +83,31 @@ describe('license policy', () => {
   const axeNotice = 'Test-only accessibility tooling: @axe-core/playwright 4.12.1 and axe-core 4.12.1 are licensed under MPL-2.0 (https://www.mozilla.org/MPL/2.0/). Both packages are test-only and not included in the current static output.';
   const lightningNotice = 'Lightning CSS 1.32.0 and 1.33.0 (MPL-2.0). Project: https://github.com/parcel-bundler/lightningcss. Registry records: https://registry.npmjs.org/lightningcss/1.32.0 and https://registry.npmjs.org/lightningcss/1.33.0. License: https://www.mozilla.org/MPL/2.0/. Roles: 1.32.0 build-only via @tailwindcss/node; 1.33.0 test-only via Vitest/Vite. Lightning CSS is not included in the current static output; generated CSS is output of the tool, not Lightning CSS source or executable code.';
   const platforms = ['android-arm64', 'darwin-arm64', 'darwin-x64', 'freebsd-x64', 'linux-arm-gnueabihf', 'linux-arm64-gnu', 'linux-arm64-musl', 'linux-x64-gnu', 'linux-x64-musl', 'win32-arm64-msvc', 'win32-x64-msvc'];
-  const runLicense = (packages: Record<string, unknown>, output: string | Record<string, string> = '') => {
+  const sharpRows: Record<string, { version: string; license: string; optional: boolean; os?: string[]; cpu?: string[]; libc?: string[]; dev?: boolean }> = {
+    'node_modules/@img/sharp-darwin-arm64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['darwin'], cpu: ['arm64'] },
+    'node_modules/@img/sharp-darwin-x64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['darwin'], cpu: ['x64'] },
+    'node_modules/@img/sharp-freebsd-wasm32': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['freebsd'] },
+    'node_modules/@img/sharp-linux-arm': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm'], libc: ['glibc'] },
+    'node_modules/@img/sharp-linux-arm64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm64'], libc: ['glibc'] },
+    'node_modules/@img/sharp-linux-ppc64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['ppc64'], libc: ['glibc'] },
+    'node_modules/@img/sharp-linux-riscv64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['riscv64'], libc: ['glibc'] },
+    'node_modules/@img/sharp-linux-s390x': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['s390x'], libc: ['glibc'] },
+    'node_modules/@img/sharp-linux-x64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['x64'], libc: ['glibc'] },
+    'node_modules/@img/sharp-linuxmusl-arm64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm64'], libc: ['musl'] },
+    'node_modules/@img/sharp-linuxmusl-x64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['x64'], libc: ['musl'] },
+    'node_modules/@img/sharp-webcontainers-wasm32': { version: '0.35.3', license: 'Apache-2.0', optional: true, cpu: ['wasm32'] },
+    'node_modules/@img/sharp-wasm32': { version: '0.35.3', license: 'Apache-2.0 AND LGPL-3.0-or-later AND MIT', optional: true },
+    'node_modules/@img/sharp-win32-arm64': { version: '0.35.3', license: 'Apache-2.0 AND LGPL-3.0-or-later', optional: true, os: ['win32'], cpu: ['arm64'] },
+    'node_modules/@img/sharp-win32-ia32': { version: '0.35.3', license: 'Apache-2.0 AND LGPL-3.0-or-later', optional: true, os: ['win32'], cpu: ['ia32'] },
+    'node_modules/@img/sharp-win32-x64': { version: '0.35.3', license: 'Apache-2.0 AND LGPL-3.0-or-later', optional: true, os: ['win32'], cpu: ['x64'] },
+    'node_modules/sharp': { version: '0.35.3', license: 'Apache-2.0', optional: true },
+  };
+  for (const [platform, os, cpu, libc] of [
+    ['darwin-arm64', 'darwin', 'arm64'], ['darwin-x64', 'darwin', 'x64'],
+    ['linux-arm', 'linux', 'arm', 'glibc'], ['linux-arm64', 'linux', 'arm64', 'glibc'], ['linux-ppc64', 'linux', 'ppc64', 'glibc'], ['linux-riscv64', 'linux', 'riscv64', 'glibc'], ['linux-s390x', 'linux', 's390x', 'glibc'], ['linux-x64', 'linux', 'x64', 'glibc'],
+    ['linuxmusl-arm64', 'linux', 'arm64', 'musl'], ['linuxmusl-x64', 'linux', 'x64', 'musl'],
+  ] as const) sharpRows[`node_modules/@img/sharp-libvips-${platform}`] = { version: '1.3.2', license: 'LGPL-3.0-or-later', optional: true, os: [os], cpu: [cpu], ...(libc ? { libc: [libc] } : {}) };
+  const runLicense = (packages: Record<string, unknown>, output: string | Record<string, string | Uint8Array> = '') => {
     const dir = fixture({ 'package-lock.json': { packages } });
     const out = join(dir, 'out');
     const files = typeof output === 'string' ? { 'licenses/index.html': output } : output;
@@ -50,13 +127,27 @@ describe('license policy', () => {
   it('allows exact MIT-0 packages without notice', () => expect(runLicense({ 'node_modules/@csstools/color-helpers': { version: '6.1.0', license: 'MIT-0', dev: true } }).status).toBe(0));
   it('requires the full exact caniuse-lite attribution', () => expect(runLicense({ 'node_modules/caniuse-lite': { version: '1.0.30001809', license: 'CC-BY-4.0' } }, attribution).status).toBe(0));
   it('fails when required attribution is incomplete', () => expect(runLicense({ 'node_modules/caniuse-lite': { version: '1.0.30001809', license: 'CC-BY-4.0' } }, 'Can I Use').status).not.toBe(0));
+  it('inventories the complete exact sharp family as build-only conditional', () => {
+    const result = runLicense(sharpRows);
+    expect(result.status).toBe(0);
+    expect(result.stdout.match(/BUILD_ONLY_CONDITIONAL/g)).toHaveLength(27);
+  });
+  it.each(Object.entries(sharpRows))('rejects sharp family row without optional=true: %s', (path, entry) => {
+    expect(runLicense({ [path]: { ...entry, optional: false } }).status).not.toBe(0);
+  });
+  it.each(Object.entries(sharpRows).filter(([, entry]) => entry.license === 'Apache-2.0'))('rejects unapproved Apache-only sharp family version: %s', (path, entry) => {
+    expect(runLicense({ [path]: { ...entry, version: '9.9.9' } }).status).not.toBe(0);
+  });
   it.each([
-    ['@img/sharp-win32-x64', '0.35.3', 'Apache-2.0 AND LGPL-3.0-or-later'],
-    ['@img/sharp-wasm32', '0.35.3', 'Apache-2.0 AND LGPL-3.0-or-later AND MIT'],
-    ['@img/sharp-libvips-linux-x64', '1.3.2', 'LGPL-3.0-or-later'],
-  ])('inventories exact build-only conditional %s', (name, version, license) => {
-    const result = runLicense({ [`node_modules/${name}`]: { version, license, optional: true } });
-    expect(result.status).toBe(0); expect(result.stdout).toContain('BUILD_ONLY_CONDITIONAL');
+    ['node_modules/sharp', { ...sharpRows['node_modules/sharp'], dev: false }],
+    ['node_modules/@img/sharp-darwin-arm64', { ...sharpRows['node_modules/@img/sharp-darwin-arm64'], os: ['linux'] }],
+    ['node_modules/@img/sharp-darwin-arm64', { ...sharpRows['node_modules/@img/sharp-darwin-arm64'], cpu: ['x64'] }],
+    ['node_modules/@img/sharp-linux-x64', { ...sharpRows['node_modules/@img/sharp-linux-x64'], libc: ['musl'] }],
+    ['node_modules/@img/sharp-win32-x64', { ...sharpRows['node_modules/@img/sharp-win32-x64'], version: '0.35.4' }],
+    ['node_modules/@img/sharp-wasm32', { ...sharpRows['node_modules/@img/sharp-wasm32'], license: 'Apache-2.0' }],
+    ['node_modules/@img/sharp-plan9-x64', { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['plan9'], cpu: ['x64'] }],
+  ])('rejects sharp family path/version/license/flag drift: %s', (path, entry) => {
+    expect(runLicense({ [path]: entry }).status).not.toBe(0);
   });
   it('does not exempt an unrelated optional LGPL package', () => expect(runLicense({ 'node_modules/other': { version: '1.0.0', license: 'LGPL-3.0-or-later', optional: true } }).status).not.toBe(0));
   it('fails malformed SPDX expressions', () => expect(runLicense({ 'node_modules/other': { version: '1.0.0', license: 'MIT AND' } }).status).not.toBe(0));
@@ -135,6 +226,23 @@ describe('license policy', () => {
   it.each(['addon.node', 'library.dylib', 'library.so', 'library.dll', 'engine.wasm'])('rejects forbidden binaries inside Licenses %s', (name) => {
     expect(runLicense({}, { 'licenses/index.html': '', [`licenses/${name}`]: 'x' }).status).not.toBe(0);
   });
+  it.each(renamedBinaries)('rejects renamed binary magic in license output: %s', (name, bytes) => {
+    expect(runLicense({}, { 'licenses/index.html': '', [name]: bytes }).status).not.toBe(0);
+  });
+  it.each([
+    'WebAssembly.instantiate(bytes)',
+    'WebAssembly.compile(bytes)',
+    'new WebAssembly.Module(bytes)',
+    'const embeddedModule = "AGFzbQAAAAA="',
+  ])('rejects embedded browser runtime marker in license output: %s', (marker) => {
+    expect(runLicense({}, { 'licenses/index.html': '', 'bundle.js': marker }).status).not.toBe(0);
+  });
+  it('allows non-executable WebAssembly prose in license output', () => {
+    expect(runLicense({}, { 'licenses/index.html': '', 'notes.js': 'const note = "WebAssembly support is not available";' }).status).toBe(0);
+  });
+  it('rejects an embedded runtime marker in RSC license output', () => {
+    expect(runLicense({}, { 'licenses/index.html': '', 'route.rsc': 'WebAssembly.instantiate(bytes)' }).status).not.toBe(0);
+  });
 });
 
 describe('static asset policy', () => {
@@ -153,6 +261,27 @@ describe('static asset policy', () => {
   });
   it.each(['addon.node', 'library.dylib', 'library.so', 'library.dll', 'engine.wasm'])('rejects forbidden static binary %s', (name) => {
     const dir = mkdtempSync(join(tmpdir(), 'localdata-binary-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, name), 'x');
+    expect(run('check-static-assets.mjs', ['--out', out]).status).not.toBe(0);
+  });
+  it.each(renamedBinaries)('rejects renamed static binary magic: %s', (name, bytes) => {
+    const dir = mkdtempSync(join(tmpdir(), 'localdata-renamed-binary-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, name), bytes);
+    expect(run('check-static-assets.mjs', ['--out', out]).status).not.toBe(0);
+  });
+  it.each([
+    ['bundle.js', 'WebAssembly.instantiate(bytes)'],
+    ['bundle.js', 'WebAssembly.compile(bytes)'],
+    ['bundle.js', 'new WebAssembly.Module(bytes)'],
+    ['route.txt', 'const embeddedModule = "AGFzbQAAAAA="'],
+  ])('rejects embedded runtime marker in browser asset %s', (name, marker) => {
+    const dir = mkdtempSync(join(tmpdir(), 'localdata-embedded-runtime-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, name), marker);
+    expect(run('check-static-assets.mjs', ['--out', out]).status).not.toBe(0);
+  });
+  it('allows non-executable WebAssembly prose in a browser asset', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'localdata-runtime-prose-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, 'notes.js'), 'const note = "WebAssembly support is not available";');
+    expect(run('check-static-assets.mjs', ['--out', out]).status).toBe(0);
+  });
+  it('rejects an embedded runtime marker in an RSC asset', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'localdata-rsc-runtime-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, 'route.rsc'), 'WebAssembly.instantiate(bytes)');
     expect(run('check-static-assets.mjs', ['--out', out]).status).not.toBe(0);
   });
 });
