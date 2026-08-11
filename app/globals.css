@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; font-family: Arial, sans-serif; color: #172033; }
+header, main, footer { max-width: 72rem; margin: auto; padding: 1rem; }
+nav { display: flex; gap: 1rem; }
+.skip-link { left: -9999px; position: absolute; }
+.skip-link:focus { left: 1rem; top: 1rem; background: white; padding: .5rem; z-index: 1; }

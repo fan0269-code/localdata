@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test';
+
+const enginePattern = /duckdb|sqlite|\.wasm(?:$|\?)/i;
+
+test('home shell has useful landmarks and keyboard skip navigation', async ({ page }) => {
+  const requests: string[] = []; page.on('request', (request) => requests.push(request.url()));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: 'LocalData' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+  await expect(page.getByRole('contentinfo')).toBeVisible();
+  await page.keyboard.press('Tab'); await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+  await page.keyboard.press('Enter'); await expect(page.locator('#main-content')).toBeFocused();
+  expect(requests.filter((url) => enginePattern.test(url))).toEqual([]);
+});
+
+for (const [path, heading] of [['/privacy/', 'Privacy'], ['/licenses/', 'Licenses']] as const) {
+  test(`${heading} is useful static HTML after direct refresh`, async ({ page }) => {
+    const requests: string[] = []; page.on('request', (request) => requests.push(request.url()));
+    await page.goto(path); await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole('main')).toBeVisible(); await expect(page.getByRole('contentinfo')).toBeVisible();
+    expect(requests.filter((url) => enginePattern.test(url))).toEqual([]);
+    if (heading === 'Privacy') await expect(page.locator('body')).not.toContainText(/never leave your browser|100% private|zero network/i);
+  });
+}

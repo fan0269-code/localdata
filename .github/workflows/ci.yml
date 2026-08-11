@@ -1,0 +1,30 @@
+name: Verify static foundation
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.1
+          cache: npm
+      - run: npm ci
+      - run: node scripts/verify-dependency-snapshot.mjs --registry https://registry.npmjs.org --all-direct
+      - run: node scripts/verify-dependency-snapshot.mjs --registry https://registry.npmjs.org --installed-direct
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - run: npm run check:seo
+      - run: npm run check:licenses
+      - run: npm run check:assets
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --project=chromium
