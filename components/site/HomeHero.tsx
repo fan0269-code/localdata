@@ -14,12 +14,6 @@ export function HomeHero() {
       <p className="eyebrow">Browser-local data workspace</p>
       <h1 id="home-title">LocalData</h1>
       <p className="hero__subtitle">A calm place to inspect and prepare data on your device. The interface is ready; the data engine is deliberately deferred.</p>
-      <PrivacyBadge />
-      <div aria-label="Formats and limits" className="format-row">
-        <span>Presentation formats</span>
-        {['CSV', 'JSON', 'Parquet', 'SQLite'].map((format) => <FormatBadge format={format} key={format} />)}
-        <span className="format-row__limit">File selection only in this phase</span>
-      </div>
     </div>
     <FileDropzone
       accept=".csv,.json,.parquet,.sqlite,.sqlite3,.db"
@@ -29,5 +23,13 @@ export function HomeHero() {
       onFiles={() => setDiagnostic('Data engine is not available in this phase')}
       state={{ status: 'idle' }}
     />
+    <div className="hero__details">
+      <PrivacyBadge />
+      <div aria-label="Formats and limits" className="format-row">
+        <span>Presentation formats</span>
+        {['CSV', 'JSON', 'Parquet', 'SQLite'].map((format) => <FormatBadge format={format} key={format} />)}
+        <span className="format-row__limit">File selection only in this phase</span>
+      </div>
+    </div>
   </section>;
 }

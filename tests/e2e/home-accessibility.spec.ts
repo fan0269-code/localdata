@@ -38,6 +38,24 @@ test('home composition follows the approved section and landmark order', async (
   await expect(page.getByRole('link', { name: 'Local processing · No file uploads' })).toHaveAttribute('href', '/privacy/');
 });
 
+test('hero presents its local-first content in the approved accessible order', async ({ page }) => {
+  await page.goto('/');
+
+  expect(await page.locator('[data-section="hero"] h1, [data-section="hero"] .hero__subtitle, [data-section="hero"] .file-dropzone, [data-section="hero"] .privacy-badge, [data-section="hero"] .format-row').evaluateAll((elements) => elements.map((element) => {
+    if (element.matches('h1')) return 'title';
+    if (element.matches('.hero__subtitle')) return 'subtitle';
+    if (element.matches('.file-dropzone')) return 'file-selection';
+    if (element.matches('.privacy-badge')) return 'privacy-badge';
+    return 'formats-and-limits';
+  }))).toEqual([
+    'title',
+    'subtitle',
+    'file-selection',
+    'privacy-badge',
+    'formats-and-limits',
+  ]);
+});
+
 test('keyboard users can open the real chooser with Enter and Space', async ({ page }) => {
   await page.goto('/');
   const chooseButton = page.locator('button.file-dropzone__choose');

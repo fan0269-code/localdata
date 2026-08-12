@@ -8,7 +8,7 @@ Task base: `edef3851c267a55337b9bdeeb1fa8793f0e5dc70`
 
 Browser: Google Chrome for Testing `151.0.7922.34` (Playwright Chromium project, macOS arm64)
 
-Static Home build hash (SHA-256 of `out/index.html`): `a2c0ff965458441cff283784a8dcef16b8b5e04bce1fb93ed0052e3a53e07b45`
+Static Home build hash (SHA-256 of `out/index.html`): `877516da6eae9fa067d417153c4b5cb3f53a4913bb3179a31053db4a2e252cf9`
 
 ## Direction and boundary
 
@@ -24,15 +24,15 @@ Screenshots were created only after deterministic Home E2E assertions passed. Th
 
 | Viewport | Evidence path | SHA-256 | Inspection |
 | --- | --- | --- | --- |
-| 1440×900 | `tests/e2e/home-accessibility.spec.ts-snapshots/home-1440x900-chromium-darwin.png` | `a926fbe20c20dab2d05d7a49b40e1b718e95ae5cc8be3fb6dcf161c730c9d20c` | PASS — complete desktop composition, no clipping/overlap |
-| 1024×768 | `tests/e2e/home-accessibility.spec.ts-snapshots/home-1024x768-chromium-darwin.png` | `a6975ac81021d053bb9cd64ca433f38401a5c49c4428ab4140f006f519e1d299` | PASS — two-column hero and full directory remain readable |
-| 390×844 | `tests/e2e/home-accessibility.spec.ts-snapshots/home-390x844-chromium-darwin.png` | `3881d698b198dca49196814cd57acbb60b2f3b2385c685ac7642e8aa034812e8` | PASS — single-column flow, no clipped text or horizontal overflow |
+| 1440×900 | `tests/e2e/home-accessibility.spec.ts-snapshots/home-1440x900-chromium-darwin.png` | `4f5b80ee1bbbd9dedc1a07a6f19c4138c9a05c909fba32c5658b126c7463068e` | PASS — complete desktop composition, no clipping/overlap |
+| 1024×768 | `tests/e2e/home-accessibility.spec.ts-snapshots/home-1024x768-chromium-darwin.png` | `ed0cd127427c5538f402e4b618147304f1fcf1d39a218805a9d2313a6dbc442d` | PASS — two-column hero and full directory remain readable |
+| 390×844 | `tests/e2e/home-accessibility.spec.ts-snapshots/home-390x844-chromium-darwin.png` | `be4abd3ec226ee9418eef130993e7ceb93a039191101c094f51d8ab78ddc2d50` | PASS — single-column title, chooser, then verification details; no clipped text or horizontal overflow |
 
 Creation command:
 
 ```text
 PLAYWRIGHT_BROWSERS_PATH=/private/tmp/localdata-playwright npm run test:e2e -- tests/e2e/home-accessibility.spec.ts --project=chromium --update-snapshots
-Result: PASS — 7 passed
+Result: PASS — 8 passed after the Hero DOM-order fix.
 ```
 
 ## Accessibility and manual review checklist
@@ -61,7 +61,8 @@ Automated results are supporting evidence, not a replacement for assistive-techn
 - Review closure: all 5 Important findings have dedicated RED evidence and pass focused validation (2 files, 19 tests).
 - Full unit suite: 3 files, 167 tests passed.
 - Focused Privacy truthfulness TDD RED: stale `no file chooser` text; GREEN after the authorized single-paragraph fix.
-- Full Chromium E2E after the truthfulness exception: 10 tests passed.
+- Hero DOM-order TDD RED: expected `title → subtitle → file-selection → privacy badge → formats/limits`, but current DOM placed the badge and formats before file selection; GREEN after the grid-area-preserving reorder.
+- Full Chromium E2E after the Hero fix: 11 tests passed.
 - `lint`, `typecheck`, static build, asset gate, and SEO gate: PASS.
 - `find out -type f -iname '*.wasm' -print`: no output.
 
