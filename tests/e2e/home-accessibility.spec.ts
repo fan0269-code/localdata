@@ -35,7 +35,7 @@ test('home composition follows the approved section and landmark order', async (
     'Privacy you can verify',
   ]);
   await expect(page.getByRole('contentinfo')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Local processing · No file uploads' })).toHaveAttribute('href', '/privacy/');
+  await expect(page.getByRole('link', { name: 'Bounded local detection · No upload in this flow' })).toHaveAttribute('href', '/privacy/');
 });
 
 test('tool directory exposes the seven planned registry routes as real links', async ({ page }) => {
@@ -70,21 +70,20 @@ test('hero presents its local-first content in the approved accessible order', a
   ]);
 });
 
-test('keyboard users can open the real chooser with Enter and Space', async ({ page }) => {
+test('keyboard users can choose a file and enter the bounded workspace', async ({ page }) => {
   await page.goto('/');
   const chooseButton = page.locator('button.file-dropzone__choose');
   await tabTo(page, 'button.file-dropzone__choose');
   await expect(chooseButton).toBeFocused();
   expect(await chooseButton.evaluate((button) => getComputedStyle(button).outlineStyle)).not.toBe('none');
 
-  for (const [key, name] of [['Enter', 'keyboard.csv'], ['Space', 'keyboard-again.csv']] as const) {
-    const chooserPromise = page.waitForEvent('filechooser');
-    await page.keyboard.press(key);
-    const chooser = await chooserPromise;
-    await chooser.setFiles({ name, mimeType: 'text/csv', buffer: Buffer.from('name\nAda') });
-    await expect(page.getByText(name)).toBeVisible();
-    await expect(page.getByRole('status')).toHaveText('Data engine is not available in this phase');
-  }
+  const chooserPromise = page.waitForEvent('filechooser');
+  await page.keyboard.press('Enter');
+  const chooser = await chooserPromise;
+  await chooser.setFiles({ name: 'keyboard.csv', mimeType: 'text/csv', buffer: Buffer.from('name,city\nAda,London') });
+  await expect(page).toHaveURL(/\/workspace\/$/);
+  await expect(page.getByText('keyboard.csv')).toBeVisible();
+  await expect(page.getByText('Not available in this candidate', { exact: true })).toBeVisible();
 });
 
 for (const viewport of viewports) {

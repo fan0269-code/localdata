@@ -29,15 +29,18 @@ describe('FileDropzone', () => {
     expect(screen.getByText('Release to select this file')).toBeVisible();
   });
 
-  it('explains an unsupported dragged format', () => {
-    render(<FileDropzone accept=".csv" multiple={false} state={{ status: 'idle' }} onFiles={vi.fn()} onCancel={vi.fn()} />);
+  it('defers a dragged format mismatch to bounded detection', () => {
+    const onFiles = vi.fn();
+    render(<FileDropzone accept=".csv" multiple={false} state={{ status: 'idle' }} onFiles={onFiles} onCancel={vi.fn()} />);
     const region = screen.getByRole('region', { name: 'File selection' });
     const image = new File(['pixels'], 'photo.png', { type: 'image/png' });
+    const dataTransfer = { files: [], items: [{ kind: 'file', type: 'image/png', getAsFile: () => image }] };
 
-    fireEvent.dragEnter(region, { dataTransfer: { files: [], items: [{ kind: 'file', type: 'image/png', getAsFile: () => image }] } });
+    fireEvent.dragEnter(region, { dataTransfer });
+    fireEvent.drop(region, { dataTransfer });
 
-    expect(region).toHaveAttribute('data-drag-state', 'invalid');
-    expect(screen.getByRole('alert')).toHaveTextContent('Unsupported format: .png');
+    expect(onFiles).toHaveBeenCalledWith([image]);
+    expect(screen.queryByText(/Unsupported format/i)).not.toBeInTheDocument();
   });
 
   it('keeps a valid drag state while crossing a child', () => {
@@ -93,17 +96,20 @@ describe('FileDropzone', () => {
     expect(onFiles).toHaveBeenCalledWith([csvFile]);
   });
 
-  it('clears stale filename and diagnostic when reselection is rejected', () => {
-    render(<FileDropzone accept=".csv" diagnostic="Data engine is not available in this phase" multiple={false} state={{ status: 'idle' }} onFiles={vi.fn()} onCancel={vi.fn()} />);
+  it('replaces the displayed filename while deferring reselection evidence', () => {
+    const onFiles = vi.fn();
+    render(<FileDropzone accept=".csv" diagnostic="Data engine is not available in this phase" multiple={false} state={{ status: 'idle' }} onFiles={onFiles} onCancel={vi.fn()} />);
     const input = screen.getByLabelText('Choose a file');
     fireEvent.change(input, { target: { files: [csvFile] } });
     expect(screen.getByText('people.csv')).toBeVisible();
 
-    fireEvent.change(input, { target: { files: [new File(['x'], 'photo.png', { type: 'image/png' })] } });
+    const image = new File(['x'], 'photo.png', { type: 'image/png' });
+    fireEvent.change(input, { target: { files: [image] } });
 
     expect(screen.queryByText('people.csv')).not.toBeInTheDocument();
-    expect(screen.queryByText('Data engine is not available in this phase')).not.toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Unsupported format: .png');
+    expect(screen.getByText('photo.png')).toBeVisible();
+    expect(onFiles).toHaveBeenLastCalledWith([image]);
+    expect(screen.queryByText(/Unsupported format/i)).not.toBeInTheDocument();
   });
 
   it('offers reselection from a ready state', () => {

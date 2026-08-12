@@ -9,6 +9,7 @@ const routes = [
   ['/', 'index.html', `${candidateOrigin}/`],
   ['/privacy/', 'privacy/index.html', `${candidateOrigin}/privacy/`],
   ['/licenses/', 'licenses/index.html', `${candidateOrigin}/licenses/`],
+  ['/workspace/', 'workspace/index.html', `${candidateOrigin}/workspace/`],
 ];
 const failures = [];
 
@@ -205,6 +206,7 @@ if (phase3Enabled) {
   for (const tool of toolRoutes) {
     if (sitemap.includes(`${candidateOrigin}${tool.route}`)) failures.push(`/sitemap.xml: planned route must be omitted: ${tool.route}`);
   }
+  if (sitemap.includes(`${candidateOrigin}/workspace/`)) failures.push('/sitemap.xml: workspace route must be omitted');
 }
 
 if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }

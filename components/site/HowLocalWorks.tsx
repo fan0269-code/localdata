@@ -1,6 +1,6 @@
 const steps = [
   ['01', 'Choose on this device', 'The browser file picker provides the file reference. This site does not upload it.'],
-  ['02', 'Review the boundary', 'The current phase stops before reading, querying, converting, or persisting any data.'],
+  ['02', 'Review bounded evidence', 'The browser reads no more than the first 64 KiB locally to detect the format, then stops before parsing the dataset.'],
   ['03', 'Stay in control', 'Cancel or reselect whenever you need. Future engine behavior must pass separate verification.'],
 ] as const;
 

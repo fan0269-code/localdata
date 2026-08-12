@@ -33,7 +33,10 @@ for (const tool of tools) {
     const trustPages = page.getByRole('navigation', { name: 'Tool trust pages' });
     await expect(trustPages.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy/');
     await expect(trustPages.getByRole('link', { name: 'Licenses' })).toHaveAttribute('href', '/licenses/');
-    await expect(page.locator('input[type="file"], textarea, button')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'File selection' })).toBeVisible();
+    await expect(page.getByLabel('Choose a file')).toHaveCount(1);
+    await expect(page.locator('textarea')).toHaveCount(0);
+    await expect(page.getByText(/No engine, parsing, query, conversion, result, export, or persistence is present/)).toBeVisible();
 
     const related = page.locator('[data-section="related-tools"]');
     expect(await related.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual([...tool.related]);

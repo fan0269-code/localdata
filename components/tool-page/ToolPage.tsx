@@ -4,6 +4,7 @@ import { buildToolStructuredData, serializeStructuredData } from '../../seo/stru
 import { getToolDefinition } from '../../tools/registry';
 import type { ToolDefinition } from '../../tools/types';
 import { Breadcrumbs } from '../site/Breadcrumbs';
+import { ToolOperationSlot } from './ToolOperationSlot';
 
 function formatLabel(format: string) {
   return format === 'sqlite' ? 'SQLite' : format.toUpperCase();
@@ -23,9 +24,11 @@ export function ToolPage({ tool }: { tool: ToolDefinition }) {
       <aside aria-label="Capability status" className="tool-status">
         <span className="planned-label">Planned</span>
         <strong>Not available in this candidate</strong>
-        <p>No file reading, processing, or result generation is present on this static page.</p>
+        <p>Only bounded local format detection is present. No engine, processing, or result generation is available.</p>
       </aside>
     </header>
+
+    <ToolOperationSlot inputFormats={tool.inputFormats} />
 
     <section aria-labelledby="input-output-boundary" className="tool-page__section tool-boundary">
       <div>

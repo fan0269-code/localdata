@@ -91,6 +91,7 @@ describe('SEO policy', () => {
       'index.html': html(`${candidateOrigin}/`),
       'privacy/index.html': privacyHtml,
       'licenses/index.html': html(`${candidateOrigin}/licenses/`),
+      'workspace/index.html': html(`${candidateOrigin}/workspace/`),
     })) {
       mkdirSync(join(out, name, '..'), { recursive: true });
       writeFileSync(join(out, name), contents);
@@ -427,6 +428,7 @@ describe('Phase 3 SEO policy', () => {
       'index.html': `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/"></head><body><h1>LocalData</h1>${directoryLinks}</body></html>`,
       'privacy/index.html': `<!doctype html><html><head><title>Privacy</title><meta name="description" content="Static page"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/privacy/"></head><body><h1>Privacy</h1></body></html>`,
       'licenses/index.html': `<!doctype html><html><head><title>Licenses</title><meta name="description" content="Static page"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/licenses/"></head><body><h1>Licenses</h1></body></html>`,
+      'workspace/index.html': `<!doctype html><html><head><title>Workspace</title><meta name="description" content="Static page"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/workspace/"></head><body><h1>Data workspace</h1><p>Choose the file again</p></body></html>`,
       'robots.txt': 'User-Agent: *\nDisallow: /\n',
       'sitemap.xml': '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>',
     };

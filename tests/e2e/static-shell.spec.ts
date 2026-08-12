@@ -22,7 +22,17 @@ for (const [path, heading] of [['/privacy/', 'Privacy'], ['/licenses/', 'License
     expect(requests.filter((url) => enginePattern.test(url))).toEqual([]);
     if (heading === 'Privacy') {
       await expect(page.locator('body')).not.toContainText(/never leave your browser|100% private|zero network|no file chooser/i);
-      await expect(page.locator('main')).toContainText('Selecting a file does not read, process, save, or transmit its contents.');
+      await expect(page.locator('main')).toContainText('reads only a bounded prefix of at most 64 KiB');
+      await expect(page.locator('main')).toContainText('does not upload or persist the selected file');
     }
   });
 }
+
+test('workspace is static noindex HTML and refresh requires reselection', async ({ page }) => {
+  await page.goto('/workspace/');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Data workspace' })).toBeVisible();
+  await expect(page.getByText('Choose the file again')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://localdata-preview.fan13519996230.workers.dev/workspace/');
+});

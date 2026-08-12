@@ -1,3 +1,1 @@
-export function safeFileName(name: string) {
-  return name.split(/[\\/]/).at(-1) ?? name;
-}
+export { safeDisplayName as safeFileName } from '../../lib/files/safe-metadata';

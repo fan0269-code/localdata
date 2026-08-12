@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Breadcrumbs } from '../../components/site/Breadcrumbs';
 import { FormatBadge } from '../../components/site/FormatBadge';
@@ -14,6 +14,7 @@ import { EmptyState } from '../../components/workspace/EmptyState';
 import { ErrorState } from '../../components/workspace/ErrorState';
 import { ProcessingStatus } from '../../components/workspace/ProcessingStatus';
 import { UnsupportedState } from '../../components/workspace/UnsupportedState';
+import { FileDropzone } from '../../components/workspace/FileDropzone';
 
 afterEach(cleanup);
 
@@ -23,11 +24,14 @@ describe('accessible UI states', () => {
     const fileDropzone = readFileSync(resolve('components/workspace/FileDropzone.tsx'), 'utf8');
     const processingStatus = readFileSync(resolve('components/workspace/ProcessingStatus.tsx'), 'utf8');
     const filePresentation = readFileSync(resolve('components/workspace/filePresentation.ts'), 'utf8');
+    const safeMetadata = readFileSync(resolve('lib/files/safe-metadata.ts'), 'utf8');
+    const workspaceProvider = readFileSync(resolve('components/workspace/WorkspaceProvider.tsx'), 'utf8');
     const cssAfterTokens = css.slice(css.indexOf('}') + 1);
 
     expect(cssAfterTokens.match(/#[0-9a-f]{3,8}/gi)).toEqual(null);
     expect(fileDropzone).not.toMatch(/KeyboardEvent|handlePickerKeyDown|onKeyDown/);
-    expect(`${fileDropzone}\n${processingStatus}\n${filePresentation}`.match(/\.split\(\/\[\\\\\/\]\//g)).toHaveLength(1);
+    expect(`${fileDropzone}\n${processingStatus}\n${filePresentation}\n${safeMetadata}`.match(/\.split\(\/\[\\\\\/\]\//g)).toHaveLength(1);
+    expect(workspaceProvider).not.toMatch(/currentRequestId\.current !== requestId\) return result/);
   });
 
   it('provides names for navigation, privacy, and format context', () => {
@@ -38,7 +42,7 @@ describe('accessible UI states', () => {
     </>);
 
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Local processing · No file uploads' })).toHaveAttribute('href', '/privacy#verification-limits');
+    expect(screen.getByRole('link', { name: 'Bounded local detection · No upload in this flow' })).toHaveAttribute('href', '/privacy#verification-limits');
     expect(screen.getByText('CSV')).toHaveAccessibleName('Supported format: CSV');
   });
 
@@ -72,6 +76,23 @@ describe('accessible UI states', () => {
     render(<ProcessingStatus label="Inspecting metadata" progress={5} fileName="private.csv" hideFilename />);
     expect(screen.queryByText('private.csv')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Inspecting metadata');
+  });
+
+  it('forwards a metadata mismatch to bounded detection instead of deciding from one signal', () => {
+    const onFiles = vi.fn();
+    const selected = new File(['bounded evidence'], 'renamed.bin', { type: 'application/octet-stream' });
+    render(<FileDropzone
+      accept=".csv"
+      multiple={false}
+      onCancel={() => undefined}
+      onFiles={onFiles}
+      state={{ status: 'idle' }}
+    />);
+
+    fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [selected] } });
+
+    expect(onFiles).toHaveBeenCalledWith([selected]);
+    expect(screen.queryByText(/Unsupported format/i)).not.toBeInTheDocument();
   });
 
   it('renders empty, error, and unsupported states without colour-only meaning', () => {

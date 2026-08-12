@@ -28,19 +28,6 @@ export type FileDropzoneProps = {
 
 type DragState = 'idle' | 'valid' | 'invalid';
 
-function extension(name: string) {
-  const safeName = safeFileName(name);
-  const dot = safeName.lastIndexOf('.');
-  return dot >= 0 ? safeName.slice(dot).toLowerCase() : 'unknown';
-}
-
-function accepts(file: File, accept: string) {
-  const rules = accept.split(',').map((rule) => rule.trim().toLowerCase()).filter(Boolean);
-  if (rules.length === 0) return true;
-  const fileExtension = extension(file.name);
-  return rules.some((rule) => rule === fileExtension || rule === file.type.toLowerCase());
-}
-
 export function FileDropzone({ accept, multiple, state, onFiles, onCancel, diagnostic }: FileDropzoneProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,8 +39,6 @@ export function FileDropzone({ accept, multiple, state, onFiles, onCancel, diagn
 
   function inspect(files: File[]) {
     if (!multiple && files.length > 1) return 'Choose one file only';
-    const unsupported = files.find((file) => !accepts(file, accept));
-    if (unsupported) return `Unsupported format: ${extension(unsupported.name)}`;
     return undefined;
   }
 
@@ -132,7 +117,7 @@ export function FileDropzone({ accept, multiple, state, onFiles, onCancel, diagn
   >
     <div aria-hidden="true" className="file-dropzone__mark">↘</div>
     <p className="file-dropzone__instruction">{instruction}</p>
-    <p className="file-dropzone__hint">Files stay on this device. This phase presents file selection only.</p>
+    <p className="file-dropzone__hint">Selection reads only a bounded prefix locally for format detection. This scoped flow does not upload or persist the file.</p>
     <input
       accept={accept}
       aria-label="Choose a file"
