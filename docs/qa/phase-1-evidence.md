@@ -103,6 +103,10 @@ The initial Task 1 report retained some command fragments and outcome counts, bu
 
 No reproduction was substituted for those historical commands. All reviewer-fix RED/GREEN outputs were recovered from their original command-result records and are preserved verbatim in [phase-1-review-fix-tdd.md](./phase-1-review-fix-tdd.md).
 
+### Owner waiver — 2026-08-12
+
+The owner accepts the five `NOT_VERIFIED` historical-console gaps listed above for Task 1 acceptance. This waiver is limited to those unavailable original transcripts: it neither permits reconstructed or fabricated evidence nor waives the preserved reviewer-fix and final-gate evidence. It does not authorize a release, deployment, public indexing, domain approval, or legal approval.
+
 ## Reviewer finding dispositions
 
 ### I-1 — installed-direct lock contract
