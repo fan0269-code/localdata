@@ -48,7 +48,7 @@ npm exec -- wrangler deploy --config wrangler.jsonc
 
 `wrangler@4.121.0` is a deployment-only development dependency, deliberately pinned with the rest of the toolchain. Do not substitute a global or floating CLI version. If the identity check reports that the CLI is not authenticated, the operator must explicitly complete `npm exec -- wrangler login` before deployment; dashboard login alone does not establish the CLI credential.
 
-The owner-supplied candidate address is `https://localdata-preview.fan13519996230.workers.dev`, with deployment identity `d0d26636`. The static metadata and SEO checker use this exact origin for Home, Privacy, and Licenses canonicals while retaining `noindex,nofollow`; this records the candidate address and does not authorize a production release or indexability change.
+The owner-supplied candidate address is `https://localdata-preview.fan13519996230.workers.dev`, with deployment identity `f1953834-92b0-4a0c-a3dd-1a2bb4c0fa4a`. The static metadata and SEO checker use this exact origin for Home, Privacy, and Licenses canonicals while retaining `noindex,nofollow`; this records the candidate address and does not authorize a production release or indexability change.
 
 Post-deployment verification must directly refresh `/`, `/privacy/`, and `/licenses/`; follow the existing Home, Privacy, and Licenses links through normal Next client navigation; confirm same-origin route/RSC payloads succeed; confirm a missing path returns the static 404 rather than Home; confirm every response carries the candidate headers and robots remain noindex; and record that the browser makes no external request or CSP violation. Deployment success alone does not satisfy the privacy model's future engine or production-release gates.
 
