@@ -38,6 +38,20 @@ test('home composition follows the approved section and landmark order', async (
   await expect(page.getByRole('link', { name: 'Local processing · No file uploads' })).toHaveAttribute('href', '/privacy/');
 });
 
+test('tool directory exposes the seven planned registry routes as real links', async ({ page }) => {
+  await page.goto('/');
+  const expectedRoutes = [
+    '/csv-viewer/', '/parquet-viewer/', '/sqlite-viewer/', '/csv-sql-query/',
+    '/csv-to-json/', '/json-to-csv/', '/csv-to-parquet/',
+  ];
+
+  const directory = page.locator('[data-section="tool-directory"]');
+  await expect(directory.getByRole('link')).toHaveCount(7);
+  expect(await directory.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(expectedRoutes);
+  await expect(directory.locator('li')).toHaveCount(7);
+  await expect(directory.locator('li').filter({ hasText: 'Planned' })).toHaveCount(7);
+});
+
 test('hero presents its local-first content in the approved accessible order', async ({ page }) => {
   await page.goto('/');
 

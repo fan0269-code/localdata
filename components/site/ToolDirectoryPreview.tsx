@@ -1,6 +1,8 @@
+import Link from 'next/link';
+
 export type DirectoryGroup = {
   label: string;
-  tools: Array<{ label: string; route: string }>;
+  tools: Array<{ label: string; route: string; status?: 'planned' | 'beta' | 'ready' }>;
 };
 
 export function ToolDirectoryPreview({ groups }: { groups: DirectoryGroup[] }) {
@@ -9,7 +11,7 @@ export function ToolDirectoryPreview({ groups }: { groups: DirectoryGroup[] }) {
     <div className="directory-grid">{groups.map((group) => <section aria-labelledby={`directory-${group.label.toLowerCase().replaceAll(' ', '-')}`} className="directory-group" key={group.label}>
       <h3 id={`directory-${group.label.toLowerCase().replaceAll(' ', '-')}`}>{group.label}</h3>
       <ul>{group.tools.map((tool) => <li key={tool.route}>
-        <span>{tool.label}</span><code>{tool.route}</code><span className="planned-label">Planned</span>
+        <Link data-tool-route={tool.route} href={tool.route}>{tool.label}</Link><code>{tool.route}</code><span className="planned-label">{(tool.status ?? 'planned').replace(/^./, (letter) => letter.toUpperCase())}</span>
       </li>)}</ul>
     </section>)}</div>
   </section>;

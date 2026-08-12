@@ -7,20 +7,21 @@ import { SiteFooter } from '../../components/site/SiteFooter';
 import { SiteHeader } from '../../components/site/SiteHeader';
 import { SkipLink } from '../../components/site/SkipLink';
 import { ToolDirectoryPreview, type DirectoryGroup } from '../../components/site/ToolDirectoryPreview';
+import { listToolDefinitions } from '../../tools/registry';
+import type { ToolCategory } from '../../tools/types';
 
-const directoryGroups: DirectoryGroup[] = [
-  { label: 'Inspect', tools: [
-    { label: 'CSV viewer', route: '/csv-viewer/' },
-    { label: 'Parquet viewer', route: '/parquet-viewer/' },
-    { label: 'SQLite viewer', route: '/sqlite-viewer/' },
-  ] },
-  { label: 'Query', tools: [{ label: 'CSV SQL query', route: '/csv-sql-query/' }] },
-  { label: 'Convert', tools: [
-    { label: 'CSV to JSON', route: '/csv-to-json/' },
-    { label: 'JSON to CSV', route: '/json-to-csv/' },
-    { label: 'CSV to Parquet', route: '/csv-to-parquet/' },
-  ] },
+const directoryCategories: ReadonlyArray<{ category: ToolCategory; label: string }> = [
+  { category: 'view', label: 'Inspect' },
+  { category: 'query', label: 'Query' },
+  { category: 'convert', label: 'Convert' },
 ];
+
+const directoryGroups: DirectoryGroup[] = directoryCategories.map(({ category, label }) => ({
+  label,
+  tools: listToolDefinitions()
+    .filter((tool) => tool.category === category)
+    .map((tool) => ({ label: tool.name, route: tool.route, status: tool.status })),
+}));
 
 export default function HomePage() {
   return <><SkipLink /><SiteHeader /><main id="main-content" tabIndex={-1}>

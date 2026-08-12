@@ -95,7 +95,7 @@ describe('SEO policy', () => {
       mkdirSync(join(out, name, '..'), { recursive: true });
       writeFileSync(join(out, name), contents);
     }
-    return run('check-seo.mjs', ['--out', out]);
+    return run('check-seo.mjs', ['--out', out, '--allow-missing-tools']);
   };
   it('accepts the exact candidate canonicals while retaining noindex,nofollow', () => {
     expect(runSeo(html(`${candidateOrigin}/privacy/`)).status).toBe(0);
@@ -400,5 +400,91 @@ describe('static asset policy', () => {
   it('allows a generic JavaScript .node property in a static asset', () => {
     const dir = mkdtempSync(join(tmpdir(), 'localdata-node-prose-')); const out = join(dir, 'out'); mkdirSync(out); writeFileSync(join(out, 'bundle.js'), 'const value = tree.node?.value;');
     expect(run('check-static-assets.mjs', ['--out', out]).status).toBe(0);
+  });
+});
+
+describe('Phase 3 SEO policy', () => {
+  const candidateOrigin = 'https://localdata-preview.fan13519996230.workers.dev';
+  const tools = [
+    ['csv-viewer', 'View a CSV file as a structured table', ['csv-sql-query', 'csv-to-json', 'csv-to-parquet']],
+    ['csv-sql-query', 'Plan a restricted SQL analysis for CSV data', ['csv-viewer', 'csv-to-json']],
+    ['csv-to-json', 'Convert CSV records into a defined JSON shape', ['json-to-csv', 'csv-viewer']],
+    ['json-to-csv', 'Turn JSON records into an explicit CSV table', ['csv-to-json', 'csv-viewer']],
+    ['csv-to-parquet', 'Create a verifiable Parquet file from CSV data', ['parquet-viewer', 'csv-viewer']],
+    ['parquet-viewer', 'Inspect Parquet schema and bounded row windows', ['csv-to-parquet', 'csv-viewer']],
+    ['sqlite-viewer', 'Review a SQLite database in read-only view mode', ['csv-viewer', 'parquet-viewer']],
+  ] as const;
+
+  const staticHtml = (route: string, h1: string, related: readonly string[]) => `<!doctype html><html><head><title>${h1} — LocalData</title><meta name="description" content="A complete candidate description for this planned LocalData tool page and its current verification limitations."><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/${route}/"></head><body><h1>${h1}</h1><strong>Not available in this candidate</strong><span>Planned</span><h2>Current limitations</h2><p>No file processing is present.</p><a href="/privacy/">Privacy</a><a href="/licenses/">Licenses</a><section data-section="related-tools">${related.map((slug) => `<a href="/${slug}/">${slug}</a>`).join('')}</section></body></html>`;
+
+  const runPhase3Seo = (overrides: Record<string, string> = {}, includeTools = true) => {
+    const dir = mkdtempSync(join(tmpdir(), 'localdata-phase3-seo-'));
+    const out = join(dir, 'out');
+    const directoryLinks = includeTools
+      ? tools.map(([slug]) => `<a data-tool-route="/${slug}/" href="/${slug}/">${slug}</a>`).join('')
+      : '';
+    const files: Record<string, string> = {
+      'index.html': `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/"></head><body><h1>LocalData</h1>${directoryLinks}</body></html>`,
+      'privacy/index.html': `<!doctype html><html><head><title>Privacy</title><meta name="description" content="Static page"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/privacy/"></head><body><h1>Privacy</h1></body></html>`,
+      'licenses/index.html': `<!doctype html><html><head><title>Licenses</title><meta name="description" content="Static page"><meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/licenses/"></head><body><h1>Licenses</h1></body></html>`,
+      'robots.txt': 'User-Agent: *\nDisallow: /\n',
+      'sitemap.xml': '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>',
+    };
+    if (includeTools) {
+      for (const [slug, h1, related] of tools) files[`${slug}/index.html`] = staticHtml(slug, h1, related);
+    }
+    Object.assign(files, overrides);
+    for (const [name, contents] of Object.entries(files)) {
+      mkdirSync(join(out, name, '..'), { recursive: true });
+      writeFileSync(join(out, name), contents);
+    }
+    return run('check-seo.mjs', ['--out', out]);
+  };
+
+  it('accepts all seven truthful planned static tool pages', () => {
+    expect(runPhase3Seo().status).toBe(0);
+  });
+
+  it('accepts revised unique copy and a valid related graph without a checker-side Registry copy', () => {
+    const revised = staticHtml('csv-viewer', 'Review the planned CSV table inspection boundary', ['parquet-viewer', 'sqlite-viewer']);
+    expect(runPhase3Seo({ 'csv-viewer/index.html': revised }).status).toBe(0);
+  });
+
+  it('rejects an output that omits the complete Phase 3 tool route set', () => {
+    expect(runPhase3Seo({}, false).status).not.toBe(0);
+  });
+
+  it('rejects a planned tool route in the sitemap', () => {
+    const sitemap = `<urlset><url><loc>${candidateOrigin}/csv-viewer/</loc></url></urlset>`;
+    expect(runPhase3Seo({ 'sitemap.xml': sitemap }).status).not.toBe(0);
+  });
+
+  it('rejects structured data on a planned tool page', () => {
+    const [slug, h1, related] = tools[0];
+    expect(runPhase3Seo({ [`${slug}/index.html`]: staticHtml(slug, h1, related).replace('</body>', '<script type="application/ld+json">{}</script></body>') }).status).not.toBe(0);
+  });
+
+  it('rejects unsupported availability, capacity, and absolute privacy claims', () => {
+    const [slug, h1, related] = tools[0];
+    const unsupportedClaim = '<p>Supports 5 GB files instantly, and your files never leave this device.</p>';
+    const invalid = staticHtml(slug, h1, related).replace('</body>', `${unsupportedClaim}</body>`);
+    expect(runPhase3Seo({ [`${slug}/index.html`]: invalid }).status).not.toBe(0);
+  });
+
+  it.each([
+    'Supports large files.',
+    'Files are processed locally without uploads.',
+    'Execute SQL queries in your browser.',
+    'Your data remains on this device.',
+  ])('rejects an unverified planned-page claim: %s', (claim) => {
+    const [slug, h1, related] = tools[0];
+    const invalid = staticHtml(slug, h1, related).replace('</body>', `<p>${claim}</p></body>`);
+    expect(runPhase3Seo({ [`${slug}/index.html`]: invalid }).status).not.toBe(0);
+  });
+
+  it('rejects a planned page without truthful status or with a dead related route', () => {
+    const [slug, h1] = tools[0];
+    const invalid = staticHtml(slug, h1, ['not-registered']).replace('Not available in this candidate', 'Available now');
+    expect(runPhase3Seo({ [`${slug}/index.html`]: invalid }).status).not.toBe(0);
   });
 });
