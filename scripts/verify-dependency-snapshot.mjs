@@ -47,13 +47,14 @@ if (checkAll) {
   const direct = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}), ...(manifest.optionalDependencies ?? {}) };
   const root = lock.packages?.[''] ?? {};
   const taskOneDirect = new Set(Object.entries(policy.packages).filter(([, expected]) => expected.firstInstallTask === 1).map(([name]) => name));
+  const authorizedDirect = new Set(Object.entries(policy.packages).filter(([, expected]) => expected.firstInstallTask === 1 || expected.deploymentTool === true).map(([name]) => name));
   const lockRootDirect = new Set([...Object.keys(root.dependencies ?? {}), ...Object.keys(root.devDependencies ?? {}), ...Object.keys(root.optionalDependencies ?? {})]);
   const observedDirect = new Set([...Object.keys(direct), ...lockRootDirect]);
   for (const group of ['dependencies', 'devDependencies', 'optionalDependencies']) {
     const names = new Set([...Object.keys(manifest[group] ?? {}), ...Object.keys(root[group] ?? {})]);
     for (const name of names) if (manifest[group]?.[name] !== root[group]?.[name]) failures.push(`${name}: package-lock root ${group} does not match package.json`);
   }
-  for (const name of observedDirect) if (!taskOneDirect.has(name)) failures.push(`${name}: direct dependency is not authorized for Task 1`);
+  for (const name of observedDirect) if (!authorizedDirect.has(name)) failures.push(`${name}: direct dependency is not authorized for Task 1 or the approved deployment toolchain`);
   for (const [name, version] of Object.entries(direct)) {
     const expected = policy.packages[name];
     if (!expected) {
@@ -83,5 +84,5 @@ if (failures.length) {
   console.error(failures.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`Dependency snapshot verified (${checkAll ? 'all approved packages' : 'installed Task 1 direct packages'}).`);
+  console.log(`Dependency snapshot verified (${checkAll ? 'all approved packages' : 'installed approved direct packages'}).`);
 }

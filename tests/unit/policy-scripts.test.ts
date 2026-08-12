@@ -70,6 +70,15 @@ describe('direct dependency policy', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('future: direct dependency is not authorized for Task 1');
   });
+  it('accepts an explicitly approved deployment tool outside Task 1', () => {
+    const dir = fixture({
+      'package.json': { dependencies: { alpha: '1.0.0' }, devDependencies: { deployer: '3.0.0' } },
+      'package-lock.json': { packages: { '': { dependencies: { alpha: '1.0.0' }, devDependencies: { deployer: '3.0.0' } }, 'node_modules/alpha': { version: '1.0.0', license: 'MIT', resolved: 'https://registry.npmjs.org/alpha/-/alpha-1.0.0.tgz', integrity: 'sha512-alpha' }, 'node_modules/deployer': { version: '3.0.0', license: 'MIT', resolved: 'https://registry.npmjs.org/deployer/-/deployer-3.0.0.tgz', integrity: 'sha512-deployer', dev: true } } },
+      'policy.json': { registry: 'https://registry.npmjs.org', packages: { alpha: { version: '1.0.0', license: 'MIT', tarball: 'https://registry.npmjs.org/alpha/-/alpha-1.0.0.tgz', integrity: 'sha512-alpha', role: 'runtime', firstInstallTask: 1 }, deployer: { version: '3.0.0', license: 'MIT', tarball: 'https://registry.npmjs.org/deployer/-/deployer-3.0.0.tgz', integrity: 'sha512-deployer', role: 'development', deploymentTool: true } } },
+    });
+    const result = run('verify-dependency-snapshot.mjs', ['--registry', 'https://registry.npmjs.org', '--installed-direct', '--manifest', join(dir, 'package.json'), '--lockfile', join(dir, 'package-lock.json'), '--policy', join(dir, 'policy.json')]);
+    expect(result.status).toBe(0);
+  });
 });
 
 describe('SEO policy', () => {
@@ -132,18 +141,18 @@ describe('license policy', () => {
   const axeNotice = 'Test-only accessibility tooling: @axe-core/playwright 4.12.1 and axe-core 4.12.1 are licensed under MPL-2.0 (https://www.mozilla.org/MPL/2.0/). Both packages are test-only and not included in the current static output.';
   const lightningNotice = 'Lightning CSS 1.32.0 and 1.33.0 (MPL-2.0). Project: https://github.com/parcel-bundler/lightningcss. Registry records: https://registry.npmjs.org/lightningcss/1.32.0 and https://registry.npmjs.org/lightningcss/1.33.0. License: https://www.mozilla.org/MPL/2.0/. Roles: 1.32.0 build-only via @tailwindcss/node; 1.33.0 test-only via Vitest/Vite. Lightning CSS is not included in the current static output; generated CSS is output of the tool, not Lightning CSS source or executable code.';
   const platforms = ['android-arm64', 'darwin-arm64', 'darwin-x64', 'freebsd-x64', 'linux-arm-gnueabihf', 'linux-arm64-gnu', 'linux-arm64-musl', 'linux-x64-gnu', 'linux-x64-musl', 'win32-arm64-msvc', 'win32-x64-msvc'];
-  const sharpRows: Record<string, { version: string; license: string; optional: boolean; os?: string[]; cpu?: string[]; libc?: string[]; dev?: boolean }> = {
+  const sharpRows: Record<string, { version: string; license: string; optional?: boolean; os?: string[]; cpu?: string[]; libc?: string[]; dev?: boolean }> = {
     'node_modules/@img/sharp-darwin-arm64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['darwin'], cpu: ['arm64'] },
     'node_modules/@img/sharp-darwin-x64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['darwin'], cpu: ['x64'] },
     'node_modules/@img/sharp-freebsd-wasm32': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['freebsd'] },
-    'node_modules/@img/sharp-linux-arm': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm'], libc: ['glibc'] },
-    'node_modules/@img/sharp-linux-arm64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm64'], libc: ['glibc'] },
-    'node_modules/@img/sharp-linux-ppc64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['ppc64'], libc: ['glibc'] },
-    'node_modules/@img/sharp-linux-riscv64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['riscv64'], libc: ['glibc'] },
-    'node_modules/@img/sharp-linux-s390x': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['s390x'], libc: ['glibc'] },
-    'node_modules/@img/sharp-linux-x64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['x64'], libc: ['glibc'] },
-    'node_modules/@img/sharp-linuxmusl-arm64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm64'], libc: ['musl'] },
-    'node_modules/@img/sharp-linuxmusl-x64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['x64'], libc: ['musl'] },
+    'node_modules/@img/sharp-linux-arm': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm'] },
+    'node_modules/@img/sharp-linux-arm64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm64'] },
+    'node_modules/@img/sharp-linux-ppc64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['ppc64'] },
+    'node_modules/@img/sharp-linux-riscv64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['riscv64'] },
+    'node_modules/@img/sharp-linux-s390x': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['s390x'] },
+    'node_modules/@img/sharp-linux-x64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['x64'] },
+    'node_modules/@img/sharp-linuxmusl-arm64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['arm64'] },
+    'node_modules/@img/sharp-linuxmusl-x64': { version: '0.35.3', license: 'Apache-2.0', optional: true, os: ['linux'], cpu: ['x64'] },
     'node_modules/@img/sharp-webcontainers-wasm32': { version: '0.35.3', license: 'Apache-2.0', optional: true, cpu: ['wasm32'] },
     'node_modules/@img/sharp-wasm32': { version: '0.35.3', license: 'Apache-2.0 AND LGPL-3.0-or-later AND MIT', optional: true },
     'node_modules/@img/sharp-win32-arm64': { version: '0.35.3', license: 'Apache-2.0 AND LGPL-3.0-or-later', optional: true, os: ['win32'], cpu: ['arm64'] },
@@ -151,11 +160,29 @@ describe('license policy', () => {
     'node_modules/@img/sharp-win32-x64': { version: '0.35.3', license: 'Apache-2.0 AND LGPL-3.0-or-later', optional: true, os: ['win32'], cpu: ['x64'] },
     'node_modules/sharp': { version: '0.35.3', license: 'Apache-2.0', optional: true },
   };
-  for (const [platform, os, cpu, libc] of [
+  for (const [platform, os, cpu] of [
     ['darwin-arm64', 'darwin', 'arm64'], ['darwin-x64', 'darwin', 'x64'],
     ['linux-arm', 'linux', 'arm', 'glibc'], ['linux-arm64', 'linux', 'arm64', 'glibc'], ['linux-ppc64', 'linux', 'ppc64', 'glibc'], ['linux-riscv64', 'linux', 'riscv64', 'glibc'], ['linux-s390x', 'linux', 's390x', 'glibc'], ['linux-x64', 'linux', 'x64', 'glibc'],
     ['linuxmusl-arm64', 'linux', 'arm64', 'musl'], ['linuxmusl-x64', 'linux', 'x64', 'musl'],
-  ] as const) sharpRows[`node_modules/@img/sharp-libvips-${platform}`] = { version: '1.3.2', license: 'LGPL-3.0-or-later', optional: true, os: [os], cpu: [cpu], ...(libc ? { libc: [libc] } : {}) };
+  ] as const) sharpRows[`node_modules/@img/sharp-libvips-${platform}`] = { version: '1.3.2', license: 'LGPL-3.0-or-later', optional: true, os: [os], cpu: [cpu] };
+  const miniflareSharpRows: Record<string, { version: string; license: string; optional?: boolean; os?: string[]; cpu?: string[]; libc?: string[]; dev?: boolean }> = {
+    'node_modules/miniflare/node_modules/sharp': { version: '0.35.2', license: 'Apache-2.0', dev: true },
+    'node_modules/miniflare/node_modules/@img/sharp-darwin-arm64': { version: '0.35.2', license: 'Apache-2.0', dev: true, optional: true, os: ['darwin'], cpu: ['arm64'] },
+    'node_modules/miniflare/node_modules/@img/sharp-darwin-x64': { version: '0.35.2', license: 'Apache-2.0', dev: true, optional: true, os: ['darwin'], cpu: ['x64'] },
+    'node_modules/miniflare/node_modules/@img/sharp-freebsd-wasm32': { version: '0.35.2', license: 'Apache-2.0', dev: true, optional: true, os: ['freebsd'] },
+    'node_modules/miniflare/node_modules/@img/sharp-wasm32': { version: '0.35.2', license: 'Apache-2.0 AND LGPL-3.0-or-later AND MIT', dev: true, optional: true },
+    'node_modules/miniflare/node_modules/@img/sharp-webcontainers-wasm32': { version: '0.35.2', license: 'Apache-2.0', dev: true, optional: true, cpu: ['wasm32'] },
+    'node_modules/miniflare/node_modules/@img/sharp-win32-arm64': { version: '0.35.2', license: 'Apache-2.0 AND LGPL-3.0-or-later', dev: true, optional: true, os: ['win32'], cpu: ['arm64'] },
+    'node_modules/miniflare/node_modules/@img/sharp-win32-ia32': { version: '0.35.2', license: 'Apache-2.0 AND LGPL-3.0-or-later', dev: true, optional: true, os: ['win32'], cpu: ['ia32'] },
+    'node_modules/miniflare/node_modules/@img/sharp-win32-x64': { version: '0.35.2', license: 'Apache-2.0 AND LGPL-3.0-or-later', dev: true, optional: true, os: ['win32'], cpu: ['x64'] },
+  };
+  for (const [platform, os, cpu] of [
+    ['arm', 'linux', 'arm'], ['arm64', 'linux', 'arm64'], ['ppc64', 'linux', 'ppc64'], ['riscv64', 'linux', 'riscv64'], ['s390x', 'linux', 's390x'], ['x64', 'linux', 'x64'], ['musl-arm64', 'linux', 'arm64'], ['musl-x64', 'linux', 'x64'],
+  ] as const) {
+    miniflareSharpRows[`node_modules/miniflare/node_modules/@img/sharp-linux${platform.startsWith('musl') ? '' : '-'}${platform}`] = { version: '0.35.2', license: 'Apache-2.0', dev: true, optional: true, os: [os], cpu: [cpu] };
+    miniflareSharpRows[`node_modules/miniflare/node_modules/@img/sharp-libvips-linux${platform.startsWith('musl') ? '' : '-'}${platform}`] = { version: '1.3.1', license: 'LGPL-3.0-or-later', dev: true, optional: true, os: [os], cpu: [cpu] };
+  }
+  for (const [platform, cpu] of [['darwin-arm64', 'arm64'], ['darwin-x64', 'x64']] as const) miniflareSharpRows[`node_modules/miniflare/node_modules/@img/sharp-libvips-${platform}`] = { version: '1.3.1', license: 'LGPL-3.0-or-later', dev: true, optional: true, os: ['darwin'], cpu: [cpu] };
   const runLicense = (packages: Record<string, unknown>, output: string | Record<string, string | Uint8Array> = '') => {
     const dir = fixture({ 'package-lock.json': { packages } });
     const out = join(dir, 'out');
@@ -180,6 +207,36 @@ describe('license policy', () => {
     const result = runLicense(sharpRows);
     expect(result.status).toBe(0);
     expect(result.stdout.match(/BUILD_ONLY_CONDITIONAL/g)).toHaveLength(27);
+  });
+  it('inventories the complete exact Miniflare sharp family as deployment-only conditional', () => {
+    const result = runLicense(miniflareSharpRows);
+    expect(result.status).toBe(0);
+    expect(result.stdout.match(/DEPLOYMENT_ONLY_CONDITIONAL/g)).toHaveLength(27);
+  });
+  it.each(Object.entries(miniflareSharpRows))('rejects Miniflare sharp without dev=true: %s', (path, entry) => {
+    expect(runLicense({ [path]: { ...entry, dev: false } }).status).not.toBe(0);
+  });
+  it.each([
+    ['node_modules/miniflare/node_modules/sharp', { ...miniflareSharpRows['node_modules/miniflare/node_modules/sharp'], version: '0.35.3' }],
+    ['node_modules/miniflare/node_modules/@img/sharp-linux-x64', { ...miniflareSharpRows['node_modules/miniflare/node_modules/@img/sharp-linux-x64'], cpu: ['arm64'] }],
+    ['node_modules/miniflare/node_modules/@img/sharp-libvips-linux-x64', { ...miniflareSharpRows['node_modules/miniflare/node_modules/@img/sharp-libvips-linux-x64'], license: 'Apache-2.0' }],
+    ['node_modules/miniflare/node_modules/@img/sharp-wasm32', { ...miniflareSharpRows['node_modules/miniflare/node_modules/@img/sharp-wasm32'], optional: false }],
+  ])('rejects Miniflare sharp path/version/license/flag drift: %s', (path, entry) => {
+    expect(runLicense({ [path]: entry }).status).not.toBe(0);
+  });
+  it.each([
+    ['node_modules/wrangler', { version: '4.121.0', license: 'MIT OR Apache-2.0', dev: true }],
+    ['node_modules/@cloudflare/kv-asset-handler', { version: '0.5.0', license: 'MIT OR Apache-2.0', dev: true }],
+    ['node_modules/@cloudflare/unenv-preset', { version: '2.16.1', license: 'MIT OR Apache-2.0', dev: true }],
+  ])('accepts exact deployment-only dual license package: %s', (path, entry) => {
+    expect(runLicense({ [path]: entry }).status).toBe(0);
+  });
+  it.each([
+    ['node_modules/wrangler', { version: '4.121.1', license: 'MIT OR Apache-2.0', dev: true }],
+    ['node_modules/@cloudflare/kv-asset-handler', { version: '0.5.0', license: 'MIT OR Apache-2.0' }],
+    ['node_modules/other', { version: '4.121.0', license: 'MIT OR Apache-2.0', dev: true }],
+  ])('rejects non-exact deployment-only dual license package: %s', (path, entry) => {
+    expect(runLicense({ [path]: entry }).status).not.toBe(0);
   });
   it.each(Object.entries(sharpRows))('rejects sharp family row without optional=true: %s', (path, entry) => {
     expect(runLicense({ [path]: { ...entry, optional: false } }).status).not.toBe(0);

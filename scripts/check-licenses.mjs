@@ -12,11 +12,29 @@ approveSharp('sharp', '0.35.3', 'Apache-2.0');
 approveSharp('@img/sharp-darwin-arm64', '0.35.3', 'Apache-2.0', ['darwin'], ['arm64']);
 approveSharp('@img/sharp-darwin-x64', '0.35.3', 'Apache-2.0', ['darwin'], ['x64']);
 approveSharp('@img/sharp-freebsd-wasm32', '0.35.3', 'Apache-2.0', ['freebsd']);
-for (const [platform, cpu, libc] of [['arm', 'arm', 'glibc'], ['arm64', 'arm64', 'glibc'], ['ppc64', 'ppc64', 'glibc'], ['riscv64', 'riscv64', 'glibc'], ['s390x', 's390x', 'glibc'], ['x64', 'x64', 'glibc'], ['musl-arm64', 'arm64', 'musl'], ['musl-x64', 'x64', 'musl']]) approveSharp(`@img/sharp-linux${platform.startsWith('musl') ? '' : '-'}${platform}`, '0.35.3', 'Apache-2.0', ['linux'], [cpu], [libc]);
+for (const [platform, cpu] of [['arm', 'arm'], ['arm64', 'arm64'], ['ppc64', 'ppc64'], ['riscv64', 'riscv64'], ['s390x', 's390x'], ['x64', 'x64'], ['musl-arm64', 'arm64'], ['musl-x64', 'x64']]) approveSharp(`@img/sharp-linux${platform.startsWith('musl') ? '' : '-'}${platform}`, '0.35.3', 'Apache-2.0', ['linux'], [cpu]);
 approveSharp('@img/sharp-webcontainers-wasm32', '0.35.3', 'Apache-2.0', undefined, ['wasm32']);
 approveSharp('@img/sharp-wasm32', '0.35.3', 'Apache-2.0 AND LGPL-3.0-or-later AND MIT');
 for (const cpu of ['arm64', 'ia32', 'x64']) approveSharp(`@img/sharp-win32-${cpu}`, '0.35.3', 'Apache-2.0 AND LGPL-3.0-or-later', ['win32'], [cpu]);
-for (const [platform, os, cpu, libc] of [['darwin-arm64', 'darwin', 'arm64'], ['darwin-x64', 'darwin', 'x64'], ['linux-arm', 'linux', 'arm', 'glibc'], ['linux-arm64', 'linux', 'arm64', 'glibc'], ['linux-ppc64', 'linux', 'ppc64', 'glibc'], ['linux-riscv64', 'linux', 'riscv64', 'glibc'], ['linux-s390x', 'linux', 's390x', 'glibc'], ['linux-x64', 'linux', 'x64', 'glibc'], ['linuxmusl-arm64', 'linux', 'arm64', 'musl'], ['linuxmusl-x64', 'linux', 'x64', 'musl']]) approveSharp(`@img/sharp-libvips-${platform}`, '1.3.2', 'LGPL-3.0-or-later', [os], [cpu], libc ? [libc] : undefined);
+for (const [platform, os, cpu] of [['darwin-arm64', 'darwin', 'arm64'], ['darwin-x64', 'darwin', 'x64'], ['linux-arm', 'linux', 'arm'], ['linux-arm64', 'linux', 'arm64'], ['linux-ppc64', 'linux', 'ppc64'], ['linux-riscv64', 'linux', 'riscv64'], ['linux-s390x', 'linux', 's390x'], ['linux-x64', 'linux', 'x64'], ['linuxmusl-arm64', 'linux', 'arm64'], ['linuxmusl-x64', 'linux', 'x64']]) approveSharp(`@img/sharp-libvips-${platform}`, '1.3.2', 'LGPL-3.0-or-later', [os], [cpu]);
+const approveMiniflareSharp = (name, version, license, os, cpu, optional = true) => sharpRows.set(`node_modules/miniflare/node_modules/${name}`, { version, license, optional, dev: true, os, cpu, libc: undefined });
+sharpRows.set('node_modules/miniflare/node_modules/sharp', { version: '0.35.2', license: 'Apache-2.0', optional: undefined, dev: true, os: undefined, cpu: undefined, libc: undefined });
+approveMiniflareSharp('@img/sharp-darwin-arm64', '0.35.2', 'Apache-2.0', ['darwin'], ['arm64']);
+approveMiniflareSharp('@img/sharp-darwin-x64', '0.35.2', 'Apache-2.0', ['darwin'], ['x64']);
+approveMiniflareSharp('@img/sharp-freebsd-wasm32', '0.35.2', 'Apache-2.0', ['freebsd']);
+for (const [platform, cpu] of [['arm', 'arm'], ['arm64', 'arm64'], ['ppc64', 'ppc64'], ['riscv64', 'riscv64'], ['s390x', 's390x'], ['x64', 'x64'], ['musl-arm64', 'arm64'], ['musl-x64', 'x64']]) {
+  approveMiniflareSharp(`@img/sharp-linux${platform.startsWith('musl') ? '' : '-'}${platform}`, '0.35.2', 'Apache-2.0', ['linux'], [cpu]);
+  approveMiniflareSharp(`@img/sharp-libvips-linux${platform.startsWith('musl') ? '' : '-'}${platform}`, '1.3.1', 'LGPL-3.0-or-later', ['linux'], [cpu]);
+}
+approveMiniflareSharp('@img/sharp-webcontainers-wasm32', '0.35.2', 'Apache-2.0', undefined, ['wasm32']);
+approveMiniflareSharp('@img/sharp-wasm32', '0.35.2', 'Apache-2.0 AND LGPL-3.0-or-later AND MIT');
+for (const cpu of ['arm64', 'ia32', 'x64']) approveMiniflareSharp(`@img/sharp-win32-${cpu}`, '0.35.2', 'Apache-2.0 AND LGPL-3.0-or-later', ['win32'], [cpu]);
+for (const [platform, cpu] of [['darwin-arm64', 'arm64'], ['darwin-x64', 'x64']]) approveMiniflareSharp(`@img/sharp-libvips-${platform}`, '1.3.1', 'LGPL-3.0-or-later', ['darwin'], [cpu]);
+const deploymentDualLicenseRows = new Map([
+  ['node_modules/wrangler', { version: '4.121.0', license: 'MIT OR Apache-2.0', dev: true }],
+  ['node_modules/@cloudflare/kv-asset-handler', { version: '0.5.0', license: 'MIT OR Apache-2.0', dev: true }],
+  ['node_modules/@cloudflare/unenv-preset', { version: '2.16.1', license: 'MIT OR Apache-2.0', dev: true }],
+]);
 const lightningPlatforms = new Set(['android-arm64', 'darwin-arm64', 'darwin-x64', 'freebsd-x64', 'linux-arm-gnueabihf', 'linux-arm64-gnu', 'linux-arm64-musl', 'linux-x64-gnu', 'linux-x64-musl', 'win32-arm64-msvc', 'win32-x64-msvc']);
 const caniuseNotice = "Browser compatibility data: Can I Use (https://caniuse.com/), created and maintained by Alexis Deveria, and packaged as caniuse-lite 1.0.30001809 (package author metadata: Ben Briggs). The data is available under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). LocalData's current static output does not include the caniuse-lite database or a modified database. The source data is supplied AS IS, without warranties, and this attribution does not imply endorsement.";
 const axeNotice = 'Test-only accessibility tooling: @axe-core/playwright 4.12.1 and axe-core 4.12.1 are licensed under MPL-2.0 (https://www.mozilla.org/MPL/2.0/). Both packages are test-only and not included in the current static output.';
@@ -34,14 +52,20 @@ const atoms = (expression) => {
 const sameField = (actual, expected) => JSON.stringify(actual) === JSON.stringify(expected);
 for (const [path, entry] of Object.entries(lock.packages ?? {})) {
   if (!path.startsWith('node_modules/')) continue;
-  const name = path.slice('node_modules/'.length), id = `${name}@${entry.version}`, parsed = atoms(entry.license);
+  const name = path.slice('node_modules/'.length), id = `${name}@${entry.version}`;
   const installed = existsSync(join('node_modules', name, 'package.json')) ? 'installed' : 'lock-only';
+  const deploymentDualLicense = deploymentDualLicenseRows.get(path);
+  if (deploymentDualLicense && ['version', 'license', 'dev'].every((field) => sameField(entry[field], deploymentDualLicense[field]))) {
+    inventory.push(`DEPLOYMENT_ONLY  ${id}  ${entry.license}  ${installed}`);
+    continue;
+  }
+  const parsed = atoms(entry.license);
   if (!parsed) { failures.push(`${id}: missing or malformed SPDX ${entry.license ?? '(missing)'}`); continue; }
   const approvedSharp = sharpRows.get(path);
   const isSharpFamily = path === 'node_modules/sharp' || path.startsWith('node_modules/@img/sharp-') || path.endsWith('/node_modules/sharp') || path.includes('/node_modules/@img/sharp-');
   if (isSharpFamily) {
     const fields = ['version', 'license', 'dev', 'optional', 'os', 'cpu', 'libc'];
-    if (approvedSharp && fields.every((field) => sameField(entry[field], approvedSharp[field]))) inventory.push(`BUILD_ONLY_CONDITIONAL  ${id}  ${entry.license}  ${installed}`);
+    if (approvedSharp && fields.every((field) => sameField(entry[field], approvedSharp[field]))) inventory.push(`${path.startsWith('node_modules/miniflare/node_modules/') ? 'DEPLOYMENT_ONLY_CONDITIONAL' : 'BUILD_ONLY_CONDITIONAL'}  ${id}  ${entry.license}  ${installed}`);
     else failures.push(`${id}: prohibited or unreviewed sharp family path/version/license/flags`);
   }
   else if (name === 'caniuse-lite' && entry.version === '1.0.30001809' && entry.license === 'CC-BY-4.0') { inventory.push(`NOTICE_REQUIRED  ${id}  CC-BY-4.0  build-data`); noticePackages.push('caniuse'); }

@@ -39,11 +39,14 @@ The hosting checker fails if the configuration gains a Worker/runtime field, use
 
 ## Separately authorized deployment gate
 
-Only after local checks and controller review pass may an authorized operator with a separately supplied Wrangler installation and Cloudflare credentials run:
+Only after local checks and controller review pass may an authorized operator authenticate the exact project-local Wrangler pin and run:
 
 ```sh
-wrangler deploy --config wrangler.jsonc
+npm exec -- wrangler whoami
+npm exec -- wrangler deploy --config wrangler.jsonc
 ```
+
+`wrangler@4.121.0` is a deployment-only development dependency, deliberately pinned with the rest of the toolchain. Do not substitute a global or floating CLI version. If the identity check reports that the CLI is not authenticated, the operator must explicitly complete `npm exec -- wrangler login` before deployment; dashboard login alone does not establish the CLI credential.
 
 The owner-supplied candidate address is `https://localdata-preview.fan13519996230.workers.dev`, with deployment identity `d0d26636`. The static metadata and SEO checker use this exact origin for Home, Privacy, and Licenses canonicals while retaining `noindex,nofollow`; this records the candidate address and does not authorize a production release or indexability change.
 
