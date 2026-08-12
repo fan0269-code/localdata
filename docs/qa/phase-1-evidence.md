@@ -987,6 +987,109 @@ Exit code: 0
 (no output)
 ```
 
+## Appendix G — final reviewer-axis TDD transcript (2026-08-12)
+
+### RED: optional direct dependency, quoted attribute text, malformed and unclosed comments
+
+Command:
+
+```text
+PATH=/private/tmp/node-v24.18.1-darwin-arm64/bin:$PATH npm run test -- --run tests/unit/policy-scripts.test.ts -t 'optional direct|attribute-like|metadata spoofed inside'
+```
+
+Exit code: 1
+
+```text
+
+> localdata@0.1.0 test
+> vitest run --run tests/unit/policy-scripts.test.ts -t optional direct|attribute-like|metadata spoofed inside
+
+
+ RUN  v4.1.10 /private/tmp/localdata-phase0-worktree-20260811
+
+ ❯ tests/unit/policy-scripts.test.ts (147 tests | 4 failed | 143 skipped) 177ms
+     × rejects an otherwise exact future Task 5 optional direct package 52ms
+     × rejects attribute-like metadata embedded in quoted attribute values 43ms
+     × rejects metadata spoofed inside a malformed --!> comment terminator 39ms
+     × rejects metadata spoofed inside an EOF-unclosed comment 42ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/policy-scripts.test.ts > direct dependency policy > rejects an otherwise exact future Task 5 optional direct package
+AssertionError: expected +0 not to be +0 // Object.is equality
+ ❯ tests/unit/policy-scripts.test.ts:70:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/unit/policy-scripts.test.ts > SEO policy > rejects attribute-like metadata embedded in quoted attribute values
+AssertionError: expected +0 not to be +0 // Object.is equality
+ ❯ tests/unit/policy-scripts.test.ts:105:40
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/unit/policy-scripts.test.ts > SEO policy > rejects metadata spoofed inside a malformed --!> comment terminator
+ FAIL  tests/unit/policy-scripts.test.ts > SEO policy > rejects metadata spoofed inside an EOF-unclosed comment
+AssertionError: expected +0 not to be +0 // Object.is equality
+ ❯ tests/unit/policy-scripts.test.ts:115:40
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 143 skipped (147)
+   Start at  08:30:01
+   Duration  1.21s (transform 49ms, setup 124ms, import 39ms, tests 177ms, environment 666ms)
+```
+
+### GREEN: stateful comment stripping plus tag/attribute tokenization and optional-direct set
+
+Command:
+
+```text
+PATH=/private/tmp/node-v24.18.1-darwin-arm64/bin:$PATH npm run test -- --run tests/unit/policy-scripts.test.ts -t 'optional direct|attribute-like|metadata spoofed inside'
+```
+
+Exit code: 0
+
+```text
+
+> localdata@0.1.0 test
+> vitest run --run tests/unit/policy-scripts.test.ts -t optional direct|attribute-like|metadata spoofed inside
+
+
+ RUN  v4.1.10 /private/tmp/localdata-phase0-worktree-20260811
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed | 143 skipped (147)
+   Start at  08:31:21
+   Duration  1.36s (transform 50ms, setup 119ms, import 48ms, tests 175ms, environment 901ms)
+```
+
+### Full-gate ledger after GREEN
+
+All Node commands below used `PATH=/private/tmp/node-v24.18.1-darwin-arm64/bin:$PATH` from `/private/tmp/localdata-phase0-worktree-20260811`.
+
+| Command | Exit | Exact terminal result |
+| --- | ---: | --- |
+| `node scripts/verify-dependency-snapshot.mjs --registry https://registry.npmjs.org --all-direct` | 0 | `Dependency snapshot verified (all approved packages).` |
+| `node scripts/verify-dependency-snapshot.mjs --registry https://registry.npmjs.org --installed-direct` | 0 | `Dependency snapshot verified (installed Task 1 direct packages).` |
+| `node scripts/check-direct-dependencies.mjs` | 0 | `Direct dependencies verified (20).` |
+| `npm ls eslint --all` | 0 | root and all resolved ESLint occurrences are `eslint@9.39.5`; no unmet dependency output |
+| `npm run build` | 0 | Next.js 16.3.0 Webpack optimized build compiled, typechecked, generated 5 static pages, and reported `/`, `/_not-found`, `/licenses`, `/privacy` as static |
+| `npm run lint` | 0 | no stdout or stderr |
+| `npm run typecheck` | 0 | no stdout or stderr |
+| `npm run test` | 0 | `Tests 147 passed (147)` |
+| `npm run check:seo` | 0 | `SEO verified (3 static routes).` |
+| `npm run check:licenses` | 0 | full lock inventory classified with `OUT DISTRIBUTION` results `PASS  no conditional packages, binaries, or runtime markers detected` and `PASS  required exported attribution/notices present` |
+| `npm run check:assets` | 0 | `Static assets verified (44 files, limit 26214400 bytes).` |
+| `npm run test:e2e -- --project=chromium` | 0 | `3 passed (21.2s)` |
+| `rg -n "deploy\|publish\|wrangler\|vercel" .github/workflows/ci.yml` | 1 | no output (the expected no-release result) |
+| `rg -n -i "duckdb\|sqlite\|tanstack\|\\.wasm" package.json package-lock.json out` | 1 | no output (the expected absent-future-runtime result) |
+| `find out -type f \( -name '*.node' -o -name '*.dylib' -o -name '*.so' -o -name '*.dll' -o -name '*.wasm' \) -print` | 0 | no output |
+
+The first sandbox-only E2E attempt was blocked before browser launch by Python static-server `PermissionError: [Errno 1] Operation not permitted`; the approved local-port rerun then showed the missing Playwright `chromium_headless_shell-1234` executable. The approved `node node_modules/playwright/cli.js install chromium` command installed only Chromium v1234, and the final E2E command above passed. The first sandbox-only all-direct attempt reported `getaddrinfo ENOTFOUND registry.npmjs.org`; the approved official-registry rerun above passed.
+
 ## Appendix E — scoped re-review focused RED/GREEN transcript
 
 # Task 1 scoped re-review TDD transcript

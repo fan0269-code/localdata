@@ -44,12 +44,12 @@ if (checkAll) {
   await Promise.all(Object.entries(policy.packages).map(([name, expected]) => verifyRegistry(name, expected)));
 } else {
   const [manifest, lock] = await Promise.all([manifestPath, lockPath].map(async (path) => JSON.parse(await readFile(path))));
-  const direct = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) };
+  const direct = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}), ...(manifest.optionalDependencies ?? {}) };
   const root = lock.packages?.[''] ?? {};
   const taskOneDirect = new Set(Object.entries(policy.packages).filter(([, expected]) => expected.firstInstallTask === 1).map(([name]) => name));
-  const lockRootDirect = new Set([...Object.keys(root.dependencies ?? {}), ...Object.keys(root.devDependencies ?? {})]);
+  const lockRootDirect = new Set([...Object.keys(root.dependencies ?? {}), ...Object.keys(root.devDependencies ?? {}), ...Object.keys(root.optionalDependencies ?? {})]);
   const observedDirect = new Set([...Object.keys(direct), ...lockRootDirect]);
-  for (const group of ['dependencies', 'devDependencies']) {
+  for (const group of ['dependencies', 'devDependencies', 'optionalDependencies']) {
     const names = new Set([...Object.keys(manifest[group] ?? {}), ...Object.keys(root[group] ?? {})]);
     for (const name of names) if (manifest[group]?.[name] !== root[group]?.[name]) failures.push(`${name}: package-lock root ${group} does not match package.json`);
   }
