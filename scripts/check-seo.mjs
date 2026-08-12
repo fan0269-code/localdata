@@ -3,10 +3,11 @@ import { join } from 'node:path';
 
 const index = process.argv.indexOf('--out');
 const out = index === -1 ? 'out' : process.argv[index + 1];
+const candidateOrigin = 'https://localdata-preview.fan13519996230.workers.dev';
 const routes = [
-  ['/', 'index.html', 'https://localdata.example/'],
-  ['/privacy/', 'privacy/index.html', 'https://localdata.example/privacy/'],
-  ['/licenses/', 'licenses/index.html', 'https://localdata.example/licenses/'],
+  ['/', 'index.html', `${candidateOrigin}/`],
+  ['/privacy/', 'privacy/index.html', `${candidateOrigin}/privacy/`],
+  ['/licenses/', 'licenses/index.html', `${candidateOrigin}/licenses/`],
 ];
 const failures = [];
 

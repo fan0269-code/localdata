@@ -45,7 +45,9 @@ Only after local checks and controller review pass may an authorized operator wi
 wrangler deploy --config wrangler.jsonc
 ```
 
-No final `workers.dev` hostname is known before that action. Do not change canonical metadata speculatively. After deployment, record the exact hostname and deployment identity, then verify direct refreshes for `/`, `/privacy/`, and `/licenses/`; follow the existing Home, Privacy, and Licenses links through normal Next client navigation; confirm same-origin route/RSC payloads succeed; confirm a missing path returns the static 404 rather than Home; confirm every response carries the candidate headers and robots remain noindex; and record that the browser makes no external request or CSP violation. Deployment success alone does not satisfy the privacy model's future engine or production-release gates.
+The owner-supplied candidate address is `https://localdata-preview.fan13519996230.workers.dev`, with deployment identity `d0d26636`. The static metadata and SEO checker use this exact origin for Home, Privacy, and Licenses canonicals while retaining `noindex,nofollow`; this records the candidate address and does not authorize a production release or indexability change.
+
+Post-deployment verification must directly refresh `/`, `/privacy/`, and `/licenses/`; follow the existing Home, Privacy, and Licenses links through normal Next client navigation; confirm same-origin route/RSC payloads succeed; confirm a missing path returns the static 404 rather than Home; confirm every response carries the candidate headers and robots remain noindex; and record that the browser makes no external request or CSP violation. Deployment success alone does not satisfy the privacy model's future engine or production-release gates.
 
 ## Platform references
 

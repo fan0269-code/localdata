@@ -73,51 +73,55 @@ describe('direct dependency policy', () => {
 });
 
 describe('SEO policy', () => {
+  const candidateOrigin = 'https://localdata-preview.fan13519996230.workers.dev';
   const html = (canonical: string, robots = 'noindex,nofollow', extraCanonical = '') => `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta name="robots" content="${robots}"><link rel="canonical" href="${canonical}">${extraCanonical}</head><body><h1>LocalData</h1></body></html>`;
   const runSeo = (privacyHtml: string) => {
     const dir = mkdtempSync(join(tmpdir(), 'localdata-seo-'));
     const out = join(dir, 'out');
     for (const [name, contents] of Object.entries({
-      'index.html': html('https://localdata.example/'),
+      'index.html': html(`${candidateOrigin}/`),
       'privacy/index.html': privacyHtml,
-      'licenses/index.html': html('https://localdata.example/licenses/'),
+      'licenses/index.html': html(`${candidateOrigin}/licenses/`),
     })) {
       mkdirSync(join(out, name, '..'), { recursive: true });
       writeFileSync(join(out, name), contents);
     }
     return run('check-seo.mjs', ['--out', out]);
   };
+  it('accepts the exact candidate canonicals while retaining noindex,nofollow', () => {
+    expect(runSeo(html(`${candidateOrigin}/privacy/`)).status).toBe(0);
+  });
   it.each([
-    ['the Home canonical on Privacy', html('https://localdata.example/')],
-    ['a canonical without the trailing slash', html('https://localdata.example/privacy')],
-    ['index,follow robots', html('https://localdata.example/privacy/', 'index,follow')],
-    ['noindex without nofollow', html('https://localdata.example/privacy/', 'noindex,follow')],
-    ['a duplicate canonical', html('https://localdata.example/privacy/', 'noindex,nofollow', '<link rel="canonical" href="https://localdata.example/">')],
+    ['the Home canonical on Privacy', html(`${candidateOrigin}/`)],
+    ['a canonical without the trailing slash', html(`${candidateOrigin}/privacy`)],
+    ['index,follow robots', html(`${candidateOrigin}/privacy/`, 'index,follow')],
+    ['noindex without nofollow', html(`${candidateOrigin}/privacy/`, 'noindex,follow')],
+    ['a duplicate canonical', html(`${candidateOrigin}/privacy/`, 'noindex,nofollow', `<link rel="canonical" href="${candidateOrigin}/">`)],
   ])('rejects %s', (_case, privacyHtml) => {
     expect(runSeo(privacyHtml).status).not.toBe(0);
   });
   it('rejects data attributes that spoof canonical and robots metadata', () => {
-    const spoofed = '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta data-name="robots" data-content="noindex,nofollow"><link data-rel="canonical" data-href="https://localdata.example/privacy/"></head><body><h1>LocalData</h1></body></html>';
+    const spoofed = `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta data-name="robots" data-content="noindex,nofollow"><link data-rel="canonical" data-href="${candidateOrigin}/privacy/"></head><body><h1>LocalData</h1></body></html>`;
     expect(runSeo(spoofed).status).not.toBe(0);
   });
   it('rejects attribute-like metadata embedded in quoted attribute values', () => {
-    const spoofed = `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta data-note=' name="robots" content="noindex,nofollow"'><link data-note=' rel="canonical" href="https://localdata.example/privacy/"'></head><body><h1>LocalData</h1></body></html>`;
+    const spoofed = `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta data-note=' name="robots" content="noindex,nofollow"'><link data-note=' rel="canonical" href="${candidateOrigin}/privacy/"'></head><body><h1>LocalData</h1></body></html>`;
     expect(runSeo(spoofed).status).not.toBe(0);
   });
   it('uses the first duplicate canonical and robots attributes', () => {
-    const spoofed = '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta name="robots" content="index,follow" content="noindex,nofollow"><link rel="canonical" href="https://localdata.example/" href="https://localdata.example/privacy/"></head><body><h1>LocalData</h1></body></html>';
+    const spoofed = `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta name="robots" content="index,follow" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/" href="${candidateOrigin}/privacy/"></head><body><h1>LocalData</h1></body></html>`;
     const result = runSeo(spoofed);
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('canonical https://localdata.example/ does not match https://localdata.example/privacy/');
+    expect(result.stderr).toContain(`canonical ${candidateOrigin}/ does not match ${candidateOrigin}/privacy/`);
     expect(result.stderr).toContain('robots must be exactly noindex,nofollow');
   });
   it('rejects commented canonical and robots tags', () => {
-    const spoofed = '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><!-- <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://localdata.example/privacy/"> --></head><body><h1>LocalData</h1></body></html>';
+    const spoofed = `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><!-- <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/privacy/"> --></head><body><h1>LocalData</h1></body></html>`;
     expect(runSeo(spoofed).status).not.toBe(0);
   });
   it.each([
-    ['a malformed --!> comment terminator', '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><!-- <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://localdata.example/privacy/"> --!></head><body><h1>LocalData</h1></body></html>'],
-    ['an EOF-unclosed comment', '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><!-- <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://localdata.example/privacy/"></head><body><h1>LocalData</h1></body></html>'],
+    ['a malformed --!> comment terminator', `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><!-- <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/privacy/"> --!></head><body><h1>LocalData</h1></body></html>`],
+    ['an EOF-unclosed comment', `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><!-- <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="${candidateOrigin}/privacy/"></head><body><h1>LocalData</h1></body></html>`],
   ])('rejects metadata spoofed inside %s', (_case, spoofed) => {
     expect(runSeo(spoofed).status).not.toBe(0);
   });
