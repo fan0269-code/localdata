@@ -20,6 +20,9 @@ for (const [path, heading] of [['/privacy/', 'Privacy'], ['/licenses/', 'License
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     await expect(page.getByRole('main')).toBeVisible(); await expect(page.getByRole('contentinfo')).toBeVisible();
     expect(requests.filter((url) => enginePattern.test(url))).toEqual([]);
-    if (heading === 'Privacy') await expect(page.locator('body')).not.toContainText(/never leave your browser|100% private|zero network/i);
+    if (heading === 'Privacy') {
+      await expect(page.locator('body')).not.toContainText(/never leave your browser|100% private|zero network|no file chooser/i);
+      await expect(page.locator('main')).toContainText('Selecting a file does not read, process, save, or transmit its contents.');
+    }
   });
 }
