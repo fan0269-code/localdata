@@ -62,7 +62,7 @@ const tags = (source) => {
           value = source.slice(valueStart, cursor);
         }
       }
-      attributes[attribute] = value;
+      if (!Object.hasOwn(attributes, attribute)) attributes[attribute] = value;
     }
     if (closed) parsed.push({ name: name[0].toLowerCase(), attributes });
   }

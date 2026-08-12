@@ -987,6 +987,92 @@ Exit code: 0
 (no output)
 ```
 
+## Appendix H — duplicate-attribute first-wins repair (2026-08-12)
+
+### RED
+
+The fixture has a Privacy `link` whose first `href` is the wrong Home URL and second `href` is the expected Privacy URL, plus a `meta robots` whose first `content` is `index,follow` and second content is `noindex,nofollow`. It exercises the script process, not its source text, and asserts both resulting diagnostics.
+
+Command:
+
+```text
+PATH=/private/tmp/node-v24.18.1-darwin-arm64/bin:$PATH npm run test -- --run tests/unit/policy-scripts.test.ts -t 'first duplicate canonical'
+```
+
+Exit code: 1
+
+```text
+
+> localdata@0.1.0 test
+> vitest run --run tests/unit/policy-scripts.test.ts -t first duplicate canonical
+
+
+ RUN  v4.1.10 /private/tmp/localdata-phase0-worktree-20260811
+
+ ❯ tests/unit/policy-scripts.test.ts (148 tests | 1 failed | 147 skipped) 63ms
+     × uses the first duplicate canonical and robots attributes 62ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/policy-scripts.test.ts > SEO policy > uses the first duplicate canonical and robots attributes
+AssertionError: expected +0 not to be +0 // Object.is equality
+ ❯ tests/unit/policy-scripts.test.ts:110:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 147 skipped (148)
+   Start at  08:43:26
+   Duration  1.19s (transform 58ms, setup 113ms, import 62ms, tests 63ms, environment 829ms)
+```
+
+### GREEN
+
+The minimal repair retains the first normalized attribute value when a duplicate name is encountered. The same test now receives the first `href` and first `content`, so it rejects the fixture and verifies both diagnostics.
+
+Command:
+
+```text
+PATH=/private/tmp/node-v24.18.1-darwin-arm64/bin:$PATH npm run test -- --run tests/unit/policy-scripts.test.ts -t 'first duplicate canonical'
+```
+
+Exit code: 0
+
+```text
+
+> localdata@0.1.0 test
+> vitest run --run tests/unit/policy-scripts.test.ts -t first duplicate canonical
+
+
+ RUN  v4.1.10 /private/tmp/localdata-phase0-worktree-20260811
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 147 skipped (148)
+   Start at  08:43:47
+   Duration  1.00s (transform 69ms, setup 105ms, import 85ms, tests 56ms, environment 630ms)
+```
+
+### Full gate ledger after GREEN
+
+All Node commands used `PATH=/private/tmp/node-v24.18.1-darwin-arm64/bin:$PATH`.
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| official `--all-direct` | 0 | `Dependency snapshot verified (all approved packages).` |
+| `--installed-direct` | 0 | `Dependency snapshot verified (installed Task 1 direct packages).` |
+| direct checker and `npm ls eslint --all` | 0 | direct 20 verified; ESLint tree resolved at 9.39.5 |
+| `npm run build` | 0 | Webpack static build passed; 5 static pages generated |
+| `npm run lint` and `npm run typecheck` | 0 | no diagnostics |
+| `npm run test` | 0 | `Tests 148 passed (148)` |
+| `npm run check:seo` | 0 | `SEO verified (3 static routes).` |
+| `npm run check:licenses` | 0 | lock inventory and both OUT DISTRIBUTION assertions passed |
+| `npm run check:assets` | 0 | `Static assets verified (44 files, limit 26214400 bytes).` |
+| Chromium E2E | 0 | `3 passed (15.6s)` |
+| no-release and future-runtime `rg` scans | 1 | expected empty output |
+| native filename scan and `git diff --check` | 0 | empty output |
+
 ## Appendix G — final reviewer-axis TDD transcript (2026-08-12)
 
 ### RED: optional direct dependency, quoted attribute text, malformed and unclosed comments

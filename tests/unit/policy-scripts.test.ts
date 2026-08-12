@@ -104,6 +104,13 @@ describe('SEO policy', () => {
     const spoofed = `<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta data-note=' name="robots" content="noindex,nofollow"'><link data-note=' rel="canonical" href="https://localdata.example/privacy/"'></head><body><h1>LocalData</h1></body></html>`;
     expect(runSeo(spoofed).status).not.toBe(0);
   });
+  it('uses the first duplicate canonical and robots attributes', () => {
+    const spoofed = '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><meta name="robots" content="index,follow" content="noindex,nofollow"><link rel="canonical" href="https://localdata.example/" href="https://localdata.example/privacy/"></head><body><h1>LocalData</h1></body></html>';
+    const result = runSeo(spoofed);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('canonical https://localdata.example/ does not match https://localdata.example/privacy/');
+    expect(result.stderr).toContain('robots must be exactly noindex,nofollow');
+  });
   it('rejects commented canonical and robots tags', () => {
     const spoofed = '<!doctype html><html><head><title>LocalData</title><meta name="description" content="Static page"><!-- <meta name="robots" content="noindex,nofollow"><link rel="canonical" href="https://localdata.example/privacy/"> --></head><body><h1>LocalData</h1></body></html>';
     expect(runSeo(spoofed).status).not.toBe(0);
